@@ -37,6 +37,7 @@ jobs:
           cp src/pkgs/frost/frost-*.pkg.tar.zst x86_64/
           rm -f x86_64/blizzos.db* x86_64/blizzos.files*
           repo-add x86_64/blizzos.db.tar.zst x86_64/*.pkg.tar.zst
+          rm -f x86_64/blizzos.db x86_64/blizzos.files
           cp x86_64/blizzos.db.tar.zst x86_64/blizzos.db
           cp x86_64/blizzos.files.tar.zst x86_64/blizzos.files
           rm -rf src/pkgs/frost/src src/pkgs/frost/pkg src/pkgs/frost/*.pkg.tar.*
