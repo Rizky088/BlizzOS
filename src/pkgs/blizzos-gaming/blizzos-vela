@@ -1,0 +1,127 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+VER=41
+TAG=v0.27.0
+IMAGE="vela-npu-sysext-${VER}.raw"
+IMAGE_SHA256="1b79b363ab48acecac5ccd410cc5dd3c93947206b6390aaec4012f940200ca91"
+BASE_URL="https://github.com/zrprod9-cmyk/vela/releases/download/${TAG}"
+MANIFEST="/var/lib/vela-npu/blizzos-installed-files.txt"
+
+usage() {
+  cat <<'HELP'
+Usage: blizzos-vela <setup|status|check|uninstall>
+  setup      Download Vela NPU package 41, extract DSP files from dsp_a, and enable vela-npu.service
+  status     Show NPU device nodes and vela-npu.service status
+  check      Run fsr4npu-check against the active NPU daemon
+  uninstall  Stop vela-npu.service and remove installed Vela NPU files
+HELP
+}
+
+need_root() {
+  [[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo blizzos-vela $1" >&2; exit 1; }
+}
+
+cmd_setup() {
+  need_root setup
+  local user_name="${SUDO_USER:-$(id -un 1000 2>/dev/null || echo blizz)}"
+  local work mnt slot part
+  work=$(mktemp -d /tmp/blizzos-vela.XXXXXXXX)
+  mnt="$work/mnt"
+  mkdir -p "$mnt"
+  cleanup() {
+    mountpoint -q "$mnt" && umount "$mnt" || true
+    rm -rf "$work"
+  }
+  trap cleanup EXIT
+
+  echo "==> Downloading $IMAGE ($TAG)..."
+  curl -fL --retry 3 -o "$work/$IMAGE" "$BASE_URL/$IMAGE"
+  echo "$IMAGE_SHA256  $work/$IMAGE" | sha256sum -c --status
+  echo "    SHA-256 verified."
+
+  echo "==> Extracting Vela NPU runtime to Arch paths (/usr/lib/vela-npu)..."
+  mount -o loop,ro "$work/$IMAGE" "$mnt"
+  systemctl stop vela-npu.service vela-npu-listener.service cdsprpcd.service 2>/dev/null || true
+
+  install -d /var/lib/vela-npu /usr/lib/rfsa/adsp
+  : > "$MANIFEST"
+
+  if [[ -d "$mnt/usr/lib64/vela-npu" ]]; then
+    rm -rf /usr/lib/vela-npu
+    cp -a "$mnt/usr/lib64/vela-npu" /usr/lib/vela-npu
+    echo "/usr/lib/vela-npu" >> "$MANIFEST"
+  fi
+
+  for sub in lib/systemd/system lib/udev/rules.d bin; do
+    if [[ -d "$mnt/usr/$sub" ]]; then
+      while IFS= read -r -d '' f; do
+        rel="${f#"$mnt/usr/$sub/"}"
+        dest="/usr/$sub/$rel"
+        install -d "$(dirname "$dest")"
+        cp -a "$f" "$dest"
+        echo "$dest" >> "$MANIFEST"
+      done < <(find "$mnt/usr/$sub" -maxdepth 3 \( -type f -o -type l \) -print0)
+    fi
+  done
+
+  echo "==> Extracting Hexagon DSP shell & C++ runtime from dsp partition..."
+  slot=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^androidboot.slot_suffix=//p' | head -n 1)
+  slot=${slot:-_a}
+  part="/dev/disk/by-partlabel/dsp${slot}"
+  [[ -e "$part" ]] || { echo "Missing DSP partition: $part" >&2; exit 1; }
+
+  for name in fastrpc_shell_unsigned_3 libc++.so.1 libc++abi.so.1; do
+    debugfs -R "dump /cdsp/$name /usr/lib/rfsa/adsp/$name" "$part" >/dev/null 2>&1
+    [[ -s "/usr/lib/rfsa/adsp/$name" ]] || { echo "Failed to dump /cdsp/$name from $part" >&2; exit 1; }
+    chmod 0644 "/usr/lib/rfsa/adsp/$name"
+    echo "/usr/lib/rfsa/adsp/$name" >> "$MANIFEST"
+  done
+
+  echo "==> Reloading udev, systemd, and starting vela-npu.service..."
+  modprobe system_heap 2>/dev/null || true
+  udevadm control --reload
+  udevadm trigger --action=change --settle --subsystem-match=misc --sysname-match=fastrpc-cdsp || true
+  udevadm trigger --action=change --settle --subsystem-match=dma_heap --sysname-match=system || true
+  systemctl daemon-reload
+  systemctl enable --now vela-npu.service
+
+  sleep 2
+  if [[ -x /usr/lib64/vela-npu/fsr4npu-check ]]; then
+    echo "==> Verifying Hexagon NPU graph execution as $user_name..."
+    runuser -u "$user_name" -- /usr/lib64/vela-npu/fsr4npu-check --name fsr4npud_nf4_k1h --runs 10
+  fi
+  echo "==> BlizzOS Vela NPU backend installed cleanly."
+}
+
+cmd_status() {
+  ls -la /dev/fastrpc* /dev/dma_heap* 2>/dev/null || true
+  systemctl status vela-npu.service --no-pager -l || true
+}
+
+cmd_check() {
+  [[ -x /usr/lib64/vela-npu/fsr4npu-check ]] || { echo "Vela NPU not installed. Run: sudo blizzos-vela setup" >&2; exit 1; }
+  /usr/lib64/vela-npu/fsr4npu-check --name fsr4npud_nf4_k1h --runs 10
+}
+
+cmd_uninstall() {
+  need_root uninstall
+  systemctl disable --now vela-npu.service vela-npu-listener.service 2>/dev/null || true
+  if [[ -f "$MANIFEST" ]]; then
+    while IFS= read -r item; do
+      [[ -n "$item" && "$item" != "/" ]] && rm -rf "$item"
+    done < "$MANIFEST"
+    rm -f "$MANIFEST"
+  fi
+  systemctl daemon-reload
+  udevadm control --reload
+  echo "==> Vela NPU removed."
+}
+
+case "${1:-}" in
+  setup) cmd_setup ;;
+  status) cmd_status ;;
+  check) cmd_check ;;
+  uninstall) cmd_uninstall ;;
+  *) usage; exit 1 ;;
+esac
