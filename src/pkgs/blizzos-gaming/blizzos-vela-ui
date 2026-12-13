@@ -1,0 +1,395 @@
+#!/usr/bin/python3
+import os
+import re
+import shlex
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, GLib, Gtk
+
+LIVE_DIR = Path("/tmp/vela-live")
+
+
+def atomic_write_ini(path: Path, data: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        for k, v in data.items():
+            f.write(f"{k}={v}\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def read_ini(path: Path, defaults: dict) -> dict:
+    out = dict(defaults)
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip()
+    return out
+
+
+def discover_live_tags() -> list[str]:
+    tags = []
+    active = LIVE_DIR / ".active_tag"
+    if active.is_file():
+        t = active.read_text(encoding="utf-8", errors="ignore").strip()
+        if t:
+            tags.append(t)
+    if LIVE_DIR.is_dir():
+        for p in sorted(LIVE_DIR.glob("*.ini")):
+            name = p.stem
+            for pref in ("npufg-", "npusr-"):
+                if name.startswith(pref):
+                    name = name[len(pref):]
+            if name and name not in tags:
+                tags.append(name)
+    if "default" not in tags:
+        tags.append("default")
+    return tags
+
+
+def scan_steam_games() -> list[dict]:
+    roots = [
+        Path.home() / ".local/share/Steam/steamapps",
+        Path.home() / ".steam/steam/steamapps",
+    ]
+    lib_dirs = []
+    seen = set()
+    for r in roots:
+        if r.is_dir():
+            rp = r.resolve()
+            if rp not in seen:
+                seen.add(rp)
+                lib_dirs.append(rp)
+            vdf = rp / "libraryfolders.vdf"
+            if vdf.is_file():
+                for m in re.finditer(r'"path"\s+"([^"]+)"', vdf.read_text(errors="ignore")):
+                    cand = (Path(m.group(1)) / "steamapps").resolve()
+                    if cand.is_dir() and cand not in seen:
+                        seen.add(cand)
+                        lib_dirs.append(cand)
+    games = []
+    for ld in lib_dirs:
+        for acf in sorted(ld.glob("appmanifest_*.acf")):
+            txt = acf.read_text(errors="ignore")
+            m_id = re.search(r'"appid"\s+"(\d+)"', txt)
+            m_name = re.search(r'"name"\s+"([^"]+)"', txt)
+            m_dir = re.search(r'"installdir"\s+"([^"]+)"', txt)
+            if not (m_id and m_name and m_dir):
+                continue
+            gpath = ld / "common" / m_dir.group(1)
+            if not gpath.is_dir():
+                continue
+            games.append({
+                "appid": m_id.group(1),
+                "name": m_name.group(1),
+                "dir": str(gpath),
+                "attached": (gpath / ".blizzos-vela-attached").is_file(),
+            })
+    return games
+
+
+class VelaApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="blizzos.vela.ui")
+        self.loading = False
+
+    def do_activate(self):
+        win = Gtk.ApplicationWindow(application=self, title="Vela NPU Control")
+        win.set_default_size(440, 560)
+        self.win = win
+
+        settings = Gtk.Settings.get_default()
+        if settings:
+            settings.set_property("gtk-application-prefer-dark-theme", True)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        root.set_margin_top(12)
+        root.set_margin_bottom(12)
+        root.set_margin_start(14)
+        root.set_margin_end(14)
+        win.set_child(root)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        title = Gtk.Label(label="<b>Vela NPU</b>", use_markup=True, xalign=0, hexpand=True)
+        self.svc_lbl = Gtk.Label(label="checking...")
+        header.append(title)
+        header.append(self.svc_lbl)
+        root.append(header)
+
+        stack = Gtk.Stack()
+        stack.set_vexpand(True)
+        switcher = Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.CENTER)
+        root.append(switcher)
+        root.append(stack)
+
+        stack.add_titled(self._build_live_tab(), "live", "Live")
+        stack.add_titled(self._build_games_tab(), "games", "Games")
+        stack.add_titled(self._build_npu_tab(), "npu", "NPU")
+
+        self.status_bar = Gtk.Label(label="Ready — live changes apply immediately mid-game", xalign=0)
+        self.status_bar.set_wrap(True)
+        root.append(self.status_bar)
+
+        self._refresh_service()
+        self._load_live_values()
+        win.present()
+
+    def _row(self, label_text, widget):
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        lbl = Gtk.Label(label=label_text, xalign=0, hexpand=True)
+        box.append(lbl)
+        box.append(widget)
+        return box
+
+    def _dropdown(self, items, cb):
+        dd = Gtk.DropDown.new_from_strings(items)
+        dd.connect("notify::selected", cb)
+        return dd
+
+    def _dd_value(self, dd, items):
+        idx = dd.get_selected()
+        return items[idx] if 0 <= idx < len(items) else items[0]
+
+    def _set_dd(self, dd, items, val):
+        if str(val) in items:
+            dd.set_selected(items.index(str(val)))
+
+    def _build_live_tab(self):
+        sc = Gtk.ScrolledWindow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        sc.set_child(box)
+
+        self.tags = discover_live_tags()
+        self.tag_dd = self._dropdown(self.tags, lambda *_: self._load_live_values())
+        ref_btn = Gtk.Button(label="Refresh")
+        ref_btn.connect("clicked", lambda *_: self._refresh_tags())
+        tbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        tbox.append(self.tag_dd)
+        tbox.append(ref_btn)
+        box.append(self._row("Active Session", tbox))
+        box.append(Gtk.Separator())
+
+        box.append(Gtk.Label(label="<b>ML Frame Generation 2.4 (NPU)</b>", use_markup=True, xalign=0))
+        self.fg_sw = Gtk.Switch()
+        self.fg_sw.connect("notify::active", lambda *_: self._apply_fg())
+        box.append(self._row("FrameGen Enabled", self.fg_sw))
+
+        self.fg_mults = ["2", "3", "4", "auto"]
+        self.fg_mult_dd = self._dropdown(self.fg_mults, lambda *_: self._apply_fg())
+        box.append(self._row("Multiplier", self.fg_mult_dd))
+
+        self.fg_targets = ["0", "60", "90", "120", "144"]
+        self.fg_target_dd = self._dropdown(["Off", "60", "90", "120", "144"], lambda *_: self._apply_fg())
+        box.append(self._row("Target FPS", self.fg_target_dd))
+
+        self.fg_quals = ["quality", "ultra", "fast"]
+        self.fg_qual_dd = self._dropdown(self.fg_quals, lambda *_: self._apply_fg())
+        box.append(self._row("Optical Flow Quality", self.fg_qual_dd))
+
+        self.fg_ovs = ["0", "1", "2"]
+        self.fg_ov_dd = self._dropdown(["Off", "Compact", "Graph"], lambda *_: self._apply_fg())
+        box.append(self._row("HUD Overlay", self.fg_ov_dd))
+
+        box.append(Gtk.Separator())
+        box.append(Gtk.Label(label="<b>Universal NPU Super Resolution</b>", use_markup=True, xalign=0))
+        self.sr_models = ["off", "cunny", "cunny_hq", "qsr", "sesr"]
+        self.sr_dd = self._dropdown(self.sr_models, lambda *_: self._apply_sr())
+        box.append(self._row("Upscaler Model", self.sr_dd))
+
+        self.sr_sharps = ["0", "1", "2", "3"]
+        self.sr_sharp_dd = self._dropdown(["Off", "Low", "Medium", "High"], lambda *_: self._apply_sr())
+        box.append(self._row("Sharpness", self.sr_sharp_dd))
+
+        self.sr_aas = ["0", "1", "2"]
+        self.sr_aa_dd = self._dropdown(["Off", "Pre-AA", "Pre+Post AA"], lambda *_: self._apply_sr())
+        box.append(self._row("Edge AA", self.sr_aa_dd))
+
+        box.append(Gtk.Separator())
+        box.append(Gtk.Label(label="<b>FSR 4 / OptiScaler (Attached Games)</b>", use_markup=True, xalign=0))
+        self.fsr_models = ["fsr4", "fsr4fast", "fsr3", "sgsr2"]
+        self.fsr_dd = self._dropdown(self.fsr_models, lambda *_: self._apply_fsr4())
+        box.append(self._row("Upscaler", self.fsr_dd))
+
+        self.lowlat_sw = Gtk.Switch()
+        self.lowlat_sw.connect("notify::active", lambda *_: self._apply_fsr4())
+        box.append(self._row("NPU Low-Latency Async", self.lowlat_sw))
+        return sc
+
+    def _current_tag(self):
+        return self._dd_value(self.tag_dd, self.tags)
+
+    def _refresh_tags(self):
+        self.tags = discover_live_tags()
+        self.tag_dd.set_model(Gtk.StringList.new(self.tags))
+        self.tag_dd.set_selected(0)
+        self._load_live_values()
+
+    def _load_live_values(self):
+        self.loading = True
+        tag = self._current_tag()
+        fg = read_ini(LIVE_DIR / f"npufg-{tag}.ini", {
+            "fg": "0", "mult": "2", "target_fps": "0", "fg_quality": "quality", "overlay": "0",
+        })
+        self.fg_sw.set_active(fg["fg"] == "1")
+        self._set_dd(self.fg_mult_dd, self.fg_mults, fg["mult"])
+        self._set_dd(self.fg_target_dd, self.fg_targets, fg["target_fps"])
+        self._set_dd(self.fg_qual_dd, self.fg_quals, fg["fg_quality"])
+        self._set_dd(self.fg_ov_dd, self.fg_ovs, fg["overlay"])
+
+        sr = read_ini(LIVE_DIR / f"npusr-{tag}.ini", {"sr": "off", "sharp": "0", "edgeaa": "2"})
+        self._set_dd(self.sr_dd, self.sr_models, sr["sr"])
+        self._set_dd(self.sr_sharp_dd, self.sr_sharps, sr["sharp"])
+        self._set_dd(self.sr_aa_dd, self.sr_aas, sr["edgeaa"])
+
+        fsr = read_ini(LIVE_DIR / f"{tag}.ini", {"model": "fsr4", "npuexact": "1"})
+        self._set_dd(self.fsr_dd, self.fsr_models, fsr["model"])
+        self.lowlat_sw.set_active(fsr["npuexact"] == "0")
+        self.loading = False
+
+    def _apply_fg(self):
+        if self.loading:
+            return
+        tag = self._current_tag()
+        data = {
+            "fg": "1" if self.fg_sw.get_active() else "0",
+            "mult": self._dd_value(self.fg_mult_dd, self.fg_mults),
+            "cap": "0",
+            "fg_quality": self._dd_value(self.fg_qual_dd, self.fg_quals),
+            "lowfps_guard": "1",
+            "target_fps": self._dd_value(self.fg_target_dd, self.fg_targets),
+            "overlay": self._dd_value(self.fg_ov_dd, self.fg_ovs),
+            "fg_latency": "normal",
+        }
+        atomic_write_ini(LIVE_DIR / f"npufg-{tag}.ini", data)
+        self.status_bar.set_text(f"Live FG ({tag}): fg={data['fg']} mult={data['mult']} target={data['target_fps']} overlay={data['overlay']}")
+
+    def _apply_sr(self):
+        if self.loading:
+            return
+        tag = self._current_tag()
+        data = {
+            "sr": self._dd_value(self.sr_dd, self.sr_models),
+            "res": "auto",
+            "temporal": "0",
+            "sharp": self._dd_value(self.sr_sharp_dd, self.sr_sharps),
+            "edgeaa": self._dd_value(self.sr_aa_dd, self.sr_aas),
+            "in_res": "auto",
+        }
+        atomic_write_ini(LIVE_DIR / f"npusr-{tag}.ini", data)
+        self.status_bar.set_text(f"Live SR ({tag}): sr={data['sr']} sharp={data['sharp']} edgeaa={data['edgeaa']}")
+
+    def _apply_fsr4(self):
+        if self.loading:
+            return
+        tag = self._current_tag()
+        data = {
+            "model": self._dd_value(self.fsr_dd, self.fsr_models),
+            "npu": "2",
+            "npuexact": "0" if self.lowlat_sw.get_active() else "1",
+        }
+        atomic_write_ini(LIVE_DIR / f"{tag}.ini", data)
+        self.status_bar.set_text(f"Live FSR 4 ({tag}): model={data['model']} npuexact={data['npuexact']}")
+
+    def _build_games_tab(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+
+        box.append(Gtk.Label(label="<b>Direct Standby Launch (No Steam Needed)</b>", use_markup=True, xalign=0))
+        lrow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.cmd_entry = Gtk.Entry(placeholder_text="e.g. vkcube  or  gamescope -W 1920 -H 1080 -- game", hexpand=True)
+        lbtn = Gtk.Button(label="Launch")
+        lbtn.connect("clicked", self._launch_direct)
+        lrow.append(self.cmd_entry)
+        lrow.append(lbtn)
+        box.append(lrow)
+
+        copy_btn = Gtk.Button(label="Copy Steam Live-Standby Launch Option")
+        copy_btn.connect("clicked", self._copy_steam_opt)
+        box.append(copy_btn)
+        box.append(Gtk.Separator())
+
+        srow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        srow.append(Gtk.Label(label="<b>Installed Steam Games</b>", use_markup=True, xalign=0, hexpand=True))
+        rescan = Gtk.Button(label="Rescan")
+        rescan.connect("clicked", lambda *_: self._populate_games())
+        srow.append(rescan)
+        box.append(srow)
+
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        self.games_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        sc.set_child(self.games_box)
+        box.append(sc)
+        self._populate_games()
+        return box
+
+    def _copy_steam_opt(self, *_):
+        opt = "blizzos-vela run --standby --anti-lag -- %command%"
+        cb = Gdk.Display.get_default().get_clipboard()
+        cb.set(opt)
+        self.status_bar.set_text(f"Copied: {opt}")
+
+    def _launch_direct(self, *_):
+        raw = self.cmd_entry.get_text().strip()
+        if not raw:
+            return
+        args = shlex.split(raw)
+        subprocess.Popen(["blizzos-vela", "run", "--standby", "--anti-lag", "--", *args])
+        self.status_bar.set_text(f"Launched in standby: {raw}")
+
+    def _populate_games(self):
+        while (child := self.games_box.get_first_child()) is not None:
+            self.games_box.remove(child)
+        games = scan_steam_games()
+        if not games:
+            self.games_box.append(Gtk.Label(label="No Steam games found in ~/.local/share/Steam", xalign=0))
+            return
+        for g in games:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            lbl = Gtk.Label(label=f"{g['name']} ({g['appid']})", xalign=0, hexpand=True)
+            lbl.set_ellipsize(3)
+            btn = Gtk.Button(label="Detach FSR4" if g["attached"] else "Attach FSR4")
+            btn.connect("clicked", self._toggle_attach, g)
+            row.append(lbl)
+            row.append(btn)
+            self.games_box.append(row)
+
+    def _toggle_attach(self, _btn, g):
+        action = "detach" if g["attached"] else "attach"
+        r = subprocess.run(["blizzos-vela", action, g["dir"]], capture_output=True, text=True)
+        self.status_bar.set_text((r.stdout or r.stderr).strip() or f"{action} done")
+        self._populate_games()
+
+    def _build_npu_tab(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        btn = Gtk.Button(label="Run Hexagon NPU Self-Check (fsr4npu-check)")
+        btn.connect("clicked", self._run_check)
+        box.append(btn)
+        self.log_view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.set_child(self.log_view)
+        box.append(sc)
+        return box
+
+    def _refresh_service(self):
+        r = subprocess.run(["systemctl", "is-active", "vela-npu.service"], capture_output=True, text=True)
+        state = r.stdout.strip() or "inactive"
+        color = "#50fa7b" if state == "active" else "#ff5555"
+        self.svc_lbl.set_markup(f'<span foreground="{color}"><b>● {state}</b></span>')
+
+    def _run_check(self, *_):
+        self.log_view.get_buffer().set_text("Running fsr4npu-check on Hexagon NPU...\n")
+        def work():
+            r = subprocess.run(["blizzos-vela", "check"], capture_output=True, text=True)
+            GLib.idle_add(self.log_view.get_buffer().set_text, (r.stdout + "\n" + r.stderr).strip())
+            GLib.idle_add(self._refresh_service)
+        threading.Thread(target=work, daemon=True).start()
+
+
+if __name__ == "__main__":
+    VelaApp().run()

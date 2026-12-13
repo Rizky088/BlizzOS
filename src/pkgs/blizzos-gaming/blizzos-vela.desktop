@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vela NPU Control
+Comment=Live Hexagon NPU FrameGen, Super Resolution, and FSR 4 control panel
+Exec=blizzos-vela-ui
+Icon=video-display
+Terminal=false
+Categories=Game;Settings;

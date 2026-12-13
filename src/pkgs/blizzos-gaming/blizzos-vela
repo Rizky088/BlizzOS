@@ -11,6 +11,7 @@ MANIFEST="/var/lib/vela-npu/blizzos-installed-files.txt"
 LAYER_DIR="/usr/lib/vela-npu/layers"
 VK_IMPLICIT_DIR="/usr/share/vulkan/implicit_layer.d"
 SGSR3_DIR="/usr/share/vela/sgsr3"
+LIVE_DIR="/tmp/vela-live"
 
 usage() {
   cat <<'HELP'
@@ -18,7 +19,9 @@ Usage: blizzos-vela <command> [args...]
 
 Commands:
   setup                          Install Vela NPU backend, DSP skels/files, Vulkan layers, and OptiScaler assets (sudo)
+  ui                             Open the standalone Vela NPU floating control panel (blizzos-vela-ui)
   run [options] [--] <cmd...>    Launch a game or Gamescope session with Vela NPU upscaling / FrameGen
+  live <fg|sr|fsr4> [k=v...]     Update live settings mid-game (writes /tmp/vela-live/*.ini)
   attach <game_exe_dir>          Install OptiScaler (dxgi.dll) into a DX11/DX12 game folder for FSR 4
   detach <game_exe_dir>          Remove OptiScaler from a game folder and restore original dxgi.dll
   status                         Show NPU device nodes, service status, and registered Vulkan layers
@@ -26,11 +29,12 @@ Commands:
   uninstall                      Stop services and remove all installed Vela NPU + layer files (sudo)
 
 Run options:
-  --sr <2x|1.5x>                 Universal NPU spatial upscaler (2x performance or 1.5x quality)
+  --standby                      Attach FG + SR layers in 0ms standby so they can be toggled live mid-game
+  --sr <2x|1.5x|cunny|cunny_hq|qsr|sesr>  Universal NPU spatial upscaler
   --fg <2|3|4|auto>              Hexagon NPU ML Frame Generation multiplier
-  --target <fps>                 Auto FrameGen targeting a specific FPS (e.g., --target 120)
+  --target <fps>                 Auto FrameGen targeting a specific FPS (60, 90, 120, 144)
   --anti-lag                     Enable FrameGen Anti-Lag (DXVK + VKD3D 1-frame latency pacing)
-  --overlay                      Show Vela FrameGen on-screen overlay
+  --overlay [1|2]                FrameGen overlay (1=Compact, 2=Graph)
   --fsr4 / --fsr4-fast           Enable FSR 4 / FSR 4 Fast on NPU (for attached OptiScaler games)
   --vk-dlss                      Spoof NVIDIA GPU for native Vulkan DLSS -> FSR 4 games
 HELP
@@ -40,9 +44,18 @@ need_root() {
   [[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo blizzos-vela $1" >&2; exit 1; }
 }
 
+atomic_write() {
+  local dest="$1" content="$2" tmp
+  mkdir -p "$(dirname "$dest")"
+  tmp=$(mktemp "${dest}.XXXXXX")
+  printf '%s' "$content" > "$tmp"
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$dest"
+}
+
 cmd_setup() {
   need_root setup
-  command -v unsquashfs >/dev/null 2>&1 || { echo "Missing unsquashfs. Run: snow get squashfs-tools" >&2; exit 1; }
+  command -v unsquashfs >/dev/null 2>&1 || { echo "Missing unsquashfs. Run: frost add squashfs-tools" >&2; exit 1; }
   local user_name="${SUDO_USER:-$(id -un 1000 2>/dev/null || echo blizz)}"
   local slot part
   _VELA_WORK=$(mktemp -d /tmp/blizzos-vela.XXXXXXXX)
@@ -92,7 +105,6 @@ cmd_setup() {
     fi
   done
 
-  # Ensure any Hexagon QNN *Skel*.so inside the sysext is present in /usr/lib/rfsa/adsp
   while IFS= read -r -d '' skel; do
     dest="/usr/lib/rfsa/adsp/$(basename "$skel")"
     cp -a "$skel" "$dest"
@@ -158,9 +170,6 @@ PY
     echo "/usr/lib/rfsa/adsp/$name" >> "$MANIFEST"
   done
 
-  echo "==> /usr/lib/rfsa/adsp contents:"
-  ls -la /usr/lib/rfsa/adsp
-
   echo "==> Reloading udev, systemd, and starting vela-npu.service..."
   modprobe system_heap 2>/dev/null || true
   udevadm control --reload
@@ -198,14 +207,17 @@ DROPIN
 }
 
 cmd_run() {
-  local sr="" fg="" target="" anti_lag=0 overlay=0 fsr4="" vk_dlss=0
+  local standby=0 sr="" fg="" target="" anti_lag=0 overlay=0 fsr4="" vk_dlss=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --standby) standby=1; shift ;;
       --sr) sr="${2:?missing value for --sr}"; shift 2 ;;
       --fg) fg="${2:?missing value for --fg}"; shift 2 ;;
       --target) target="${2:?missing value for --target}"; shift 2 ;;
       --anti-lag) anti_lag=1; shift ;;
-      --overlay) overlay=1; shift ;;
+      --overlay)
+        if [[ "${2:-}" =~ ^[012]$ ]]; then overlay="$2"; shift 2; else overlay=1; shift; fi
+        ;;
       --fsr4) fsr4="fsr4"; shift ;;
       --fsr4-fast) fsr4="fsr4fast"; shift ;;
       --vk-dlss) vk_dlss=1; shift ;;
@@ -217,32 +229,48 @@ cmd_run() {
   done
 
   [[ $# -gt 0 ]] || { echo "blizzos-vela run: missing command after options" >&2; exit 1; }
-  mkdir -p /tmp/vela-live
+  mkdir -p "$LIVE_DIR"
   local tag="${STEAM_COMPAT_APP_ID:-${SteamAppId:-default}}"
+  [[ "$tag" == "0" || -z "$tag" ]] && tag="default"
+  atomic_write "$LIVE_DIR/.active_tag" "${tag}"$'\n'
 
-  if [[ -n "$sr" ]]; then
-    export VELA_NPUSR=1
-    export VELA_NPUSR_LOG_FILE="/tmp/vela-live/npusr-${tag}.log"
+  if [[ $standby -eq 1 || -n "$sr" ]]; then
+    local sr_model="off"
     case "$sr" in
-      1.5x|quality) export VELA_NPUSR_15X=1 ;;
-      2x|performance) unset VELA_NPUSR_15X || true ;;
-      *) echo "Invalid --sr mode '$sr' (use 2x or 1.5x)" >&2; exit 1 ;;
+      "") sr_model="off" ;;
+      1.5x|quality) sr_model="cunny"; export VELA_NPUSR_15X=1 ;;
+      2x|performance|cunny) sr_model="cunny" ;;
+      cunny_hq|qsr|sesr|off) sr_model="$sr" ;;
+      *) echo "Invalid --sr mode '$sr'" >&2; exit 1 ;;
     esac
+    export VELA_NPUSR=1
+    export VELA_NPUSR_MODEL="$sr_model"
+    export VELA_NPUSR_RES="auto"
+    export VELA_NPUSR_LIVE_FILE="$LIVE_DIR/npusr-${tag}.ini"
+    export VELA_NPUSR_LOG_FILE="$LIVE_DIR/npusr-${tag}.log"
+    atomic_write "$VELA_NPUSR_LIVE_FILE" \
+      "sr=${sr_model}"$'\n'"res=auto"$'\n'"temporal=0"$'\n'"sharp=0"$'\n'"edgeaa=2"$'\n'"in_res=auto"$'\n'
   fi
 
-  if [[ -n "$fg" || -n "$target" ]]; then
+  if [[ $standby -eq 1 || -n "$fg" || -n "$target" ]]; then
+    local fg_on=0 fg_mult="2" fg_target="0"
+    if [[ -n "$target" ]]; then
+      fg_on=1; fg_mult="auto"; fg_target="$target"
+    elif [[ -n "$fg" ]]; then
+      fg_on=1; fg_mult="$fg"
+    fi
     export VELA_NPUFG=1
     export VELA_NPUFG_ASYNC=1
-    export VELA_NPUFG_LOG_FILE="/tmp/vela-live/npufg-${tag}.log"
-    if [[ -n "$target" ]]; then
-      export VELA_FG_MULT=auto
-      export VELA_NPUFG_TARGET_FPS="$target"
-    elif [[ "$fg" == "auto" ]]; then
-      export VELA_FG_MULT=auto
-    else
-      export VELA_NPUFG_MULT="$fg"
+    export VELA_NPUFG_LIVE_FILE="$LIVE_DIR/npufg-${tag}.ini"
+    export VELA_NPUFG_LOG_FILE="$LIVE_DIR/npufg-${tag}.log"
+    export VELA_NPU_SLOW_MS="${VELA_NPU_SLOW_MS:-45}"
+    if [[ $fg_on -eq 1 ]]; then
+      if [[ "$fg_mult" == "auto" ]]; then export VELA_FG_MULT=auto; else export VELA_NPUFG_MULT="$fg_mult"; fi
+      [[ "$fg_target" != "0" ]] && export VELA_NPUFG_TARGET_FPS="$fg_target"
+      [[ $overlay -gt 0 ]] && export VELA_NPUFG_OVERLAY="$overlay"
     fi
-    [[ $overlay -eq 1 ]] && export VELA_NPUFG_OVERLAY=1
+    atomic_write "$VELA_NPUFG_LIVE_FILE" \
+      "fg=${fg_on}"$'\n'"mult=${fg_mult}"$'\n'"cap=0"$'\n'"fg_quality=quality"$'\n'"lowfps_guard=1"$'\n'"target_fps=${fg_target}"$'\n'"overlay=${overlay}"$'\n'"fg_latency=normal"$'\n'
   fi
 
   if [[ $anti_lag -eq 1 ]]; then
@@ -252,18 +280,20 @@ cmd_run() {
     export DXVK_CONFIG="${dxvk_defaults}${DXVK_CONFIG:+; $DXVK_CONFIG}"
   fi
 
-  if [[ -n "$fsr4" ]]; then
-    export VELA_NPU=1
-    export VELA_NPU_LOG_FILE="/tmp/vela-live/npu-${tag}.log"
-    printf 'model=%s\nnpu=2\nnpuexact=1\n' "$fsr4" > "/tmp/vela-live/${tag}.ini"
-    case ",${VKD3D_CONFIG:-}," in
-      *,descriptor_heap,*|*,no_descriptor_heap,*) ;;
-      *) export VKD3D_CONFIG="${VKD3D_CONFIG:+${VKD3D_CONFIG},}no_descriptor_heap" ;;
-    esac
-    case ";${WINEDLLOVERRIDES:-};" in
-      *"dxgi=n,b"*) ;;
-      *) export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+${WINEDLLOVERRIDES};}dxgi=n,b" ;;
-    esac
+  if [[ -n "$fsr4" || $standby -eq 1 ]]; then
+    if [[ -n "$fsr4" ]]; then
+      export VELA_NPU=1
+      export VELA_NPU_LOG_FILE="$LIVE_DIR/npu-${tag}.log"
+      atomic_write "$LIVE_DIR/${tag}.ini" "model=${fsr4}"$'\n'"npu=2"$'\n'"npuexact=1"$'\n'
+      case ",${VKD3D_CONFIG:-}," in
+        *,descriptor_heap,*|*,no_descriptor_heap,*) ;;
+        *) export VKD3D_CONFIG="${VKD3D_CONFIG:+${VKD3D_CONFIG},}no_descriptor_heap" ;;
+      esac
+      case ";${WINEDLLOVERRIDES:-};" in
+        *"dxgi=n,b"*) ;;
+        *) export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+${WINEDLLOVERRIDES};}dxgi=n,b" ;;
+      esac
+    fi
   fi
 
   if [[ $vk_dlss -eq 1 ]]; then
@@ -272,6 +302,69 @@ cmd_run() {
   fi
 
   exec "$@"
+}
+
+cmd_live() {
+  local sub="${1:?Usage: blizzos-vela live <fg|sr|fsr4> [--id <tag>] key=val ...}"
+  shift
+  local tag=""
+  if [[ "${1:-}" == "--id" ]]; then
+    tag="${2:?missing tag for --id}"; shift 2
+  elif [[ -f "$LIVE_DIR/.active_tag" ]]; then
+    tag=$(tr -d '\r\n' < "$LIVE_DIR/.active_tag")
+  fi
+  tag="${tag:-default}"
+  mkdir -p "$LIVE_DIR"
+
+  python3 - "$sub" "$LIVE_DIR" "$tag" "$@" << 'PY'
+import os, sys, tempfile
+from pathlib import Path
+
+sub, live_dir, tag = sys.argv[1:4]
+pairs = sys.argv[4:]
+ld = Path(live_dir)
+
+if sub == "fg":
+    path = ld / f"npufg-{tag}.ini"
+    defaults = {
+        "fg": "1", "mult": "2", "cap": "0", "fg_quality": "quality",
+        "lowfps_guard": "1", "target_fps": "0", "overlay": "0", "fg_latency": "normal",
+    }
+elif sub == "sr":
+    path = ld / f"npusr-{tag}.ini"
+    defaults = {"sr": "off", "res": "auto", "temporal": "0", "sharp": "0", "edgeaa": "2", "in_res": "auto"}
+elif sub == "fsr4":
+    path = ld / f"{tag}.ini"
+    defaults = {"model": "fsr4", "npu": "2", "npuexact": "1"}
+else:
+    sys.exit(f"Unknown live target '{sub}' (use fg, sr, or fsr4)")
+
+data = dict(defaults)
+if path.is_file():
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            data[k.strip()] = v.strip()
+
+for tok in pairs:
+    if tok in ("on", "off") and sub == "fg":
+        data["fg"] = "1" if tok == "on" else "0"
+    elif tok in ("off", "cunny", "cunny_hq", "qsr", "sesr") and sub == "sr":
+        data["sr"] = tok
+    elif tok in ("fsr4", "fsr4fast", "fsr3", "sgsr2") and sub == "fsr4":
+        data["model"] = tok
+    elif "=" in tok:
+        k, v = tok.split("=", 1)
+        data[k.strip()] = v.strip()
+
+fd, tmp = tempfile.mkstemp(dir=str(ld), prefix=f".{path.name}.")
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    for k, v in data.items():
+        f.write(f"{k}={v}\n")
+os.chmod(tmp, 0o644)
+os.replace(tmp, path)
+print(f"Updated {path}: " + " ".join(f"{k}={v}" for k, v in data.items()))
+PY
 }
 
 cmd_attach() {
@@ -290,7 +383,6 @@ cmd_attach() {
   done
   printf 'dxgi.dll\nOptiScaler.ini\nOptiPatcher.asi\namd_fidelityfx_dx12.dll\namd_fidelityfx_vk.dll\namd_fidelityfx_upscaler_vk.dll\ndittosr\n' > "$marker"
   echo "==> Attached Vela OptiScaler to $dir"
-  echo "    Launch with: blizzos-vela run --fsr4 -- <game command>"
 }
 
 cmd_detach() {
@@ -343,7 +435,9 @@ cmd_uninstall() {
 
 case "${1:-}" in
   setup) shift; cmd_setup "$@" ;;
+  ui) shift; exec /usr/bin/blizzos-vela-ui "$@" ;;
   run) shift; cmd_run "$@" ;;
+  live) shift; cmd_live "$@" ;;
   attach) shift; cmd_attach "$@" ;;
   detach) shift; cmd_detach "$@" ;;
   status) shift; cmd_status "$@" ;;

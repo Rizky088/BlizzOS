@@ -1,6 +1,6 @@
 pkgname=blizzos-gaming
-pkgver=1.2
-pkgrel=4
+pkgver=1.3
+pkgrel=1
 pkgdesc="BlizzOS Turnip/Mesa, PipeWire, zram, and ARM64 gaming tuning"
 arch=('aarch64')
 license=('MIT')
@@ -14,12 +14,14 @@ depends=(
   'pipewire'
   'pipewire-pulse'
   'wireplumber'
- 'squashfs-tools')
+ 'squashfs-tools' 'gtk4' 'python-gobject')
 source=('99-blizzos-gaming.conf' 'zram-generator.conf' '90-blizzos-gaming.conf')
 sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "$startdir/blizzos-vela" "$pkgdir/usr/bin/blizzos-vela"
+  install -Dm755 "$startdir/blizzos-vela-ui" "$pkgdir/usr/bin/blizzos-vela-ui"
+  install -Dm644 "$startdir/blizzos-vela.desktop" "$pkgdir/usr/share/applications/blizzos-vela.desktop"
   install -Dm644 "$srcdir/99-blizzos-gaming.conf" "$pkgdir/usr/lib/sysctl.d/99-blizzos-gaming.conf"
   install -Dm644 "$srcdir/zram-generator.conf" "$pkgdir/usr/lib/systemd/zram-generator.conf"
   install -Dm644 "$srcdir/90-blizzos-gaming.conf" "$pkgdir/usr/lib/environment.d/90-blizzos-gaming.conf"
