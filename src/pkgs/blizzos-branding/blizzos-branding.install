@@ -1,0 +1,2 @@
+post_install() { /usr/bin/blizzos-apply-branding; }
+post_upgrade() { /usr/bin/blizzos-apply-branding; }

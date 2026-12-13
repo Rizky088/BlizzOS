@@ -1,0 +1,25 @@
+pkgname=blizzos-desktop
+pkgver=1.0
+pkgrel=1
+pkgdesc="BlizzOS Hyprland + greetd Wayland desktop meta-package"
+arch=('aarch64')
+license=('MIT')
+depends=(
+  'blizzos-branding'
+  'blizzos-gaming'
+  'snow'
+  'hyprland'
+  'greetd'
+  'polkit'
+  'xorg-xwayland'
+  'xdg-desktop-portal-hyprland'
+  'qt6-wayland'
+  'kitty'
+  'fastfetch'
+  'networkmanager'
+  'git'
+)
+
+package() {
+  :
+}

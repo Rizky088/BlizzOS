@@ -1,0 +1,3 @@
+#!/bin/sh
+install -Dm644 /usr/share/blizzos/os-release /usr/lib/os-release
+install -Dm644 /usr/share/blizzos/issue /etc/issue

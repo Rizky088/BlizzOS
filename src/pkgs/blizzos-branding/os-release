@@ -1,0 +1,8 @@
+NAME="BlizzOS"
+PRETTY_NAME="BlizzOS (Xiaomi Pad 6S Pro)"
+ID=blizzos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;130;224;170"
+HOME_URL="https://github.com/Rizky088/blizzos-repo"
+LOGO=blizzos

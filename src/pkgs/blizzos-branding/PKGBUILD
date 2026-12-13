@@ -1,0 +1,20 @@
+pkgname=blizzos-branding
+pkgver=1.0
+pkgrel=1
+pkgdesc="BlizzOS OS identity, custom logos, fastfetch default config, and Pacman branding hook"
+arch=('any')
+license=('MIT')
+install=blizzos-branding.install
+source=('os-release' 'issue' 'logo.txt' 'blizzos.svg' 'fastfetch.jsonc' 'blizzos-apply-branding' 'blizzos-branding.hook')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 "$srcdir/os-release" "$pkgdir/usr/share/blizzos/os-release"
+  install -Dm644 "$srcdir/issue" "$pkgdir/usr/share/blizzos/issue"
+  install -Dm644 "$srcdir/logo.txt" "$pkgdir/usr/share/blizzos/logo.txt"
+  install -Dm644 "$srcdir/blizzos.svg" "$pkgdir/usr/share/pixmaps/blizzos.svg"
+  install -Dm644 "$srcdir/blizzos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/blizzos.svg"
+  install -Dm644 "$srcdir/fastfetch.jsonc" "$pkgdir/etc/skel/.config/fastfetch/config.jsonc"
+  install -Dm755 "$srcdir/blizzos-apply-branding" "$pkgdir/usr/bin/blizzos-apply-branding"
+  install -Dm644 "$srcdir/blizzos-branding.hook" "$pkgdir/usr/share/libalpm/hooks/blizzos-branding.hook"
+}

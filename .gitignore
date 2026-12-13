@@ -1,0 +1,6 @@
+src/snow-pm/target/
+src/pkgs/*/pkg/
+src/pkgs/*/src/
+*.pkg.tar.zst.old
+*.db.tar.zst.old
+*.files.tar.zst.old
