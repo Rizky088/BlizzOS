@@ -1,0 +1,46 @@
+name: Build frost (x86_64)
+
+on:
+  push:
+    paths:
+      - 'src/frost-pm/**'
+      - 'src/pkgs/frost/**'
+      - '.github/workflows/build-frost.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-x86_64:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm git rust
+
+      - name: Build frost x86_64 package
+        run: |
+          useradd -m builder
+          chown -R builder:builder src/frost-pm src/pkgs/frost
+          su - builder -c "cd '$GITHUB_WORKSPACE/src/pkgs/frost' && makepkg -f --noconfirm"
+
+      - name: Publish to x86_64 repository
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p x86_64
+          rm -f x86_64/frost-*.pkg.tar.*
+          cp src/pkgs/frost/frost-*.pkg.tar.zst x86_64/
+          rm -f x86_64/blizzos.db* x86_64/blizzos.files*
+          repo-add x86_64/blizzos.db.tar.zst x86_64/*.pkg.tar.zst
+          cp x86_64/blizzos.db.tar.zst x86_64/blizzos.db
+          cp x86_64/blizzos.files.tar.zst x86_64/blizzos.files
+          rm -rf src/pkgs/frost/src src/pkgs/frost/pkg src/pkgs/frost/*.pkg.tar.*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add x86_64/
+          git diff --cached --quiet || (git commit -m "Build frost x86_64 package" && git push)

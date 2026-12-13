@@ -8,10 +8,9 @@ use std::process::{Command, ExitCode, Stdio};
 
 #[derive(Parser)]
 #[command(
-    name = "snow",
+    name = "frost",
     version,
-    about = "BlizzOS unified libalpm + AUR package manager",
-    after_help = "Examples:\n  snow get kitty wvkbd                 Install from repos and/or AUR\n  snow get --needed --no-confirm git   Skip up-to-date packages & prompts\n  snow get ./pkg.pkg.tar.zst           Install a local package file (pacman -U)\n  snow local ./pkg.pkg.tar.zst         Explicitly install local package files\n  snow sync -y                         Full system + AUR upgrade\n  snow search browser                  Search all repos and AUR\n  snow drop wvkbd                      Remove package and unused deps\n  snow clean                           Remove orphans and clear caches\n  snow help get                        Show detailed help for a command"
+    after_help = "Examples:\n  frost add kitty wvkbd                 Install from repos and/or AUR\n  frost add --needed -y git             Skip up-to-date packages & prompts\n  frost add ./pkg.pkg.tar.zst           Install a local package file\n  frost local ./pkg.pkg.tar.zst         Explicitly install local package files\n  frost up -y                           Full system + AUR upgrade\n  frost find browser                    Search all repos and AUR\n  frost show mesa                       Show package details\n  frost rm wvkbd                        Remove package and unused deps\n  frost clean                           Remove orphans and clear caches"
 )]
 struct Cli {
     /// Skip confirmation prompts (also accepts --no-confirm and -y)
@@ -28,9 +27,34 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Search repos ([blizzos], [sheng], Arch ARM) and AUR together
-    #[command(visible_alias = "s")]
-    Search {
+    /// Install packages from repos, AUR, or local .pkg.tar.* files
+    #[command(visible_aliases = ["install", "get", "a", "i"])]
+    Add {
+        #[arg(required = true)]
+        pkgs: Vec<String>,
+        /// Force reinstall/rebuild even if up to date
+        #[arg(long)]
+        rebuild: bool,
+    },
+    /// Remove packages and unused dependencies
+    #[command(visible_aliases = ["remove", "drop", "r"])]
+    Rm {
+        #[arg(required = true)]
+        pkgs: Vec<String>,
+    },
+    /// Full system upgrade (repos + AUR)
+    #[command(visible_aliases = ["sync", "update", "upgrade", "u"])]
+    Up {
+        /// Upgrade repository packages only
+        #[arg(long)]
+        repo: bool,
+        /// Upgrade AUR packages only
+        #[arg(long)]
+        aur: bool,
+    },
+    /// Search configured repositories and the AUR together
+    #[command(visible_aliases = ["search", "s"])]
+    Find {
         query: String,
         /// Search official/custom repos only
         #[arg(long)]
@@ -40,22 +64,14 @@ enum Commands {
         aur: bool,
     },
     /// Show package details from local DB, sync repos, or AUR
-    Info { pkg: String },
+    #[command(visible_aliases = ["info"])]
+    Show { pkg: String },
     /// List installed packages
-    #[command(visible_alias = "ls")]
-    List {
+    #[command(visible_aliases = ["list"])]
+    Ls {
         /// Show only foreign / AUR packages
         #[arg(long, short = 'm')]
         aur: bool,
-    },
-    /// Install packages from repos, AUR, or local .pkg.tar.* files
-    #[command(visible_aliases = ["install", "i"])]
-    Get {
-        #[arg(required = true)]
-        pkgs: Vec<String>,
-        /// Force reinstall/rebuild even if up to date
-        #[arg(long)]
-        rebuild: bool,
     },
     /// Install local or URL package archives (pacman -U)
     #[command(visible_aliases = ["pkg", "file"])]
@@ -63,30 +79,9 @@ enum Commands {
         #[arg(required = true)]
         files: Vec<String>,
     },
-    /// Remove packages and unused dependencies
-    #[command(visible_aliases = ["remove", "rm"])]
-    Drop {
-        #[arg(required = true)]
-        pkgs: Vec<String>,
-    },
-    /// Full system upgrade (repos + AUR)
-    #[command(visible_aliases = ["update", "upgrade", "u"])]
-    Sync {
-        /// Upgrade repository packages only
-        #[arg(long)]
-        repo: bool,
-        /// Upgrade AUR packages only
-        #[arg(long)]
-        aur: bool,
-    },
     /// Remove orphan packages and clean pacman + AUR build caches
+    #[command(visible_alias = "c")]
     Clean,
-    /// Legacy alias: search the AUR only
-    #[command(hide = true)]
-    AurSearch { query: String },
-    /// Legacy alias: install an AUR package
-    #[command(hide = true)]
-    AurGet { pkg: String },
 }
 
 #[derive(Deserialize)]
@@ -228,7 +223,7 @@ fn confirm(prompt: &str) -> bool {
 
 fn aur_cache_root() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-    PathBuf::from(home).join(".cache/snow/aur")
+    PathBuf::from(home).join(".cache/frost/aur")
 }
 
 fn aur_info_batch(names: &[String]) -> Result<HashMap<String, AurPkg>, String> {
@@ -329,14 +324,14 @@ fn resolve_aur_recursive(
 
 fn build_aur_list(targets: &[String], handle: &Alpm, noconfirm: bool, needed: bool) -> bool {
     if is_root() {
-        eprintln!("snow: refusing to build AUR packages as root. Run snow as your regular user.");
+        eprintln!("frost: refusing to build AUR packages as root. Run frost as your regular user.");
         return false;
     }
 
     let mut cache = match aur_info_batch(targets) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("snow: AUR lookup failed: {e}");
+            eprintln!("frost: AUR lookup failed: {e}");
             return false;
         }
     };
@@ -356,7 +351,7 @@ fn build_aur_list(targets: &[String], handle: &Alpm, noconfirm: bool, needed: bo
             &mut seen_bases,
             &mut order,
         ) {
-            eprintln!("snow: {e}");
+            eprintln!("frost: {e}");
             return false;
         }
     }
@@ -375,7 +370,7 @@ fn build_aur_list(targets: &[String], handle: &Alpm, noconfirm: bool, needed: bo
 
     let root = aur_cache_root();
     if let Err(e) = std::fs::create_dir_all(&root) {
-        eprintln!("snow: failed to create cache dir {}: {e}", root.display());
+        eprintln!("frost: failed to create cache dir {}: {e}", root.display());
         return false;
     }
 
@@ -395,7 +390,7 @@ fn build_aur_list(targets: &[String], handle: &Alpm, noconfirm: bool, needed: bo
         };
 
         if !matches!(git_ok, Ok(s) if s.success()) {
-            eprintln!("snow: failed to fetch AUR repo for {}", pkg.package_base);
+            eprintln!("frost: failed to fetch AUR repo for {}", pkg.package_base);
             return false;
         }
 
@@ -414,7 +409,7 @@ fn build_aur_list(targets: &[String], handle: &Alpm, noconfirm: bool, needed: bo
             .status();
 
         if !matches!(status, Ok(s) if s.success()) {
-            eprintln!("snow: makepkg failed for {}", pkg.name);
+            eprintln!("frost: makepkg failed for {}", pkg.name);
             return false;
         }
     }
@@ -439,11 +434,11 @@ fn cmd_local(files: &[String], noconfirm: bool, needed: bool) -> ExitCode {
     }
 }
 
-fn cmd_search(query: &str, repo_only: bool, aur_only: bool) -> ExitCode {
+fn cmd_find(query: &str, repo_only: bool, aur_only: bool) -> ExitCode {
     let handle = match init_alpm() {
         Ok(h) => h,
         Err(e) => {
-            eprintln!("snow: libalpm init failed: {e}");
+            eprintln!("frost: libalpm init failed: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -481,7 +476,7 @@ fn cmd_search(query: &str, repo_only: bool, aur_only: bool) -> ExitCode {
                 }
             }
             Err(e) => {
-                eprintln!("snow: AUR search failed: {e}");
+                eprintln!("frost: AUR search failed: {e}");
                 if aur_only {
                     return ExitCode::FAILURE;
                 }
@@ -492,11 +487,11 @@ fn cmd_search(query: &str, repo_only: bool, aur_only: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn cmd_info(pkg: &str) -> ExitCode {
+fn cmd_show(pkg: &str) -> ExitCode {
     let handle = match init_alpm() {
         Ok(h) => h,
         Err(e) => {
-            eprintln!("snow: libalpm init failed: {e}");
+            eprintln!("frost: libalpm init failed: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -533,18 +528,18 @@ fn cmd_info(pkg: &str) -> ExitCode {
                 return ExitCode::SUCCESS;
             }
         }
-        Err(e) => eprintln!("snow: AUR lookup failed: {e}"),
+        Err(e) => eprintln!("frost: AUR lookup failed: {e}"),
     }
 
-    eprintln!("snow: package '{pkg}' not found.");
+    eprintln!("frost: package '{pkg}' not found.");
     ExitCode::FAILURE
 }
 
-fn cmd_get(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -> ExitCode {
+fn cmd_add(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -> ExitCode {
     let handle = match init_alpm() {
         Ok(h) => h,
         Err(e) => {
-            eprintln!("snow: libalpm init failed: {e}");
+            eprintln!("frost: libalpm init failed: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -593,7 +588,7 @@ fn cmd_get(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -
     ExitCode::SUCCESS
 }
 
-fn cmd_sync(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
+fn cmd_up(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
     if !aur_only {
         println!("==> Syncing repositories...");
         let mut args = vec!["-Syu"];
@@ -610,7 +605,7 @@ fn cmd_sync(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
         let handle = match init_alpm() {
             Ok(h) => h,
             Err(e) => {
-                eprintln!("snow: libalpm init failed: {e}");
+                eprintln!("frost: libalpm init failed: {e}");
                 return ExitCode::FAILURE;
             }
         };
@@ -625,7 +620,7 @@ fn cmd_sync(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
         let aur_map = match aur_info_batch(&names) {
             Ok(m) => m,
             Err(e) => {
-                eprintln!("snow: AUR update check failed: {e}");
+                eprintln!("frost: AUR update check failed: {e}");
                 return ExitCode::FAILURE;
             }
         };
@@ -691,7 +686,7 @@ fn cmd_clean(noconfirm: bool) -> ExitCode {
         && (noconfirm || confirm(&format!("Clear AUR build cache ({})?", root.display())))
     {
         if let Err(e) = std::fs::remove_dir_all(&root) {
-            eprintln!("snow: failed to clear {}: {e}", root.display());
+            eprintln!("frost: failed to clear {}: {e}", root.display());
             return ExitCode::FAILURE;
         }
         println!("==> Cleared {}.", root.display());
@@ -704,14 +699,29 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Search { query, repo, aur } => cmd_search(&query, repo, aur),
-        Commands::AurSearch { query } => cmd_search(&query, false, true),
-        Commands::Info { pkg } => cmd_info(&pkg),
-        Commands::List { aur } => {
+        Commands::Add { pkgs, rebuild } => cmd_add(&pkgs, cli.noconfirm, cli.needed, rebuild),
+        Commands::Rm { pkgs } => {
+            let mut args = vec!["-Rns"];
+            if cli.noconfirm {
+                args.push("--noconfirm");
+            }
+            for p in &pkgs {
+                args.push(p.as_str());
+            }
+            if run_pacman(&args) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        Commands::Up { repo, aur } => cmd_up(cli.noconfirm, repo, aur),
+        Commands::Find { query, repo, aur } => cmd_find(&query, repo, aur),
+        Commands::Show { pkg } => cmd_show(&pkg),
+        Commands::Ls { aur } => {
             let handle = match init_alpm() {
                 Ok(h) => h,
                 Err(e) => {
-                    eprintln!("snow: libalpm init failed: {e}");
+                    eprintln!("frost: libalpm init failed: {e}");
                     return ExitCode::FAILURE;
                 }
             };
@@ -726,24 +736,7 @@ fn main() -> ExitCode {
             }
             ExitCode::SUCCESS
         }
-        Commands::Get { pkgs, rebuild } => cmd_get(&pkgs, cli.noconfirm, cli.needed, rebuild),
         Commands::Local { files } => cmd_local(&files, cli.noconfirm, cli.needed),
-        Commands::AurGet { pkg } => cmd_get(&[pkg], cli.noconfirm, cli.needed, false),
-        Commands::Drop { pkgs } => {
-            let mut args = vec!["-Rns"];
-            if cli.noconfirm {
-                args.push("--noconfirm");
-            }
-            for p in &pkgs {
-                args.push(p.as_str());
-            }
-            if run_pacman(&args) {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            }
-        }
-        Commands::Sync { repo, aur } => cmd_sync(cli.noconfirm, repo, aur),
         Commands::Clean => cmd_clean(cli.noconfirm),
     }
 }

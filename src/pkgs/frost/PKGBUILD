@@ -1,0 +1,21 @@
+pkgname=frost
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Arch & AUR package manager"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('pacman' 'git' 'base-devel')
+makedepends=('cargo')
+provides=('snow')
+conflicts=('snow')
+replaces=('snow')
+options=('!debug')
+
+build() {
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --release --manifest-path "$startdir/../../frost-pm/Cargo.toml"
+}
+
+package() {
+  install -Dm755 "$srcdir/target/release/frost" "$pkgdir/usr/bin/frost"
+}
