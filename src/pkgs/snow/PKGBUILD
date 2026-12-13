@@ -1,10 +1,11 @@
 pkgname=snow
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc="BlizzOS native libalpm + AUR package manager"
+pkgdesc="BlizzOS unified libalpm + AUR package manager"
 arch=('aarch64')
 license=('MIT')
 depends=('pacman' 'git' 'base-devel')
+options=('!debug')
 
 package() {
   install -Dm755 "$HOME/blizzos-build/snow-pm/target/release/snow" "$pkgdir/usr/bin/snow"

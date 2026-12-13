@@ -1,14 +1,34 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
+    "type": "file",
     "source": "/usr/share/blizzos/logo.txt",
     "color": {
-      "1": "#82e0aa",
-      "2": "#f7dc6f"
+      "1": "#5bc2ee",
+      "2": "#bce8fb"
     },
     "padding": {
       "left": 2,
       "right": 4
     }
-  }
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "wm",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "disk",
+    "battery",
+    "break",
+    "colors"
+  ]
 }

@@ -1,6 +1,6 @@
 pkgname=blizzos-branding
 pkgver=1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="BlizzOS OS identity, custom logos, fastfetch default config, and Pacman branding hook"
 arch=('any')
 license=('MIT')
