@@ -1,6 +1,6 @@
 pkgname=blizzos-gaming
 pkgver=1.2
-pkgrel=3
+pkgrel=4
 pkgdesc="BlizzOS Turnip/Mesa, PipeWire, zram, and ARM64 gaming tuning"
 arch=('aarch64')
 license=('MIT')

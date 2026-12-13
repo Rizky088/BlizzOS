@@ -166,6 +166,22 @@ PY
   udevadm control --reload
   udevadm trigger --action=change --settle --subsystem-match=misc --sysname-match=fastrpc-cdsp || true
   udevadm trigger --action=change --settle --subsystem-match=dma_heap --sysname-match=system || true
+
+  local cur_soc
+  cur_soc=$(cat /sys/devices/soc0/soc_id 2>/dev/null || true)
+  if [[ "$cur_soc" == "519" || "$cur_soc" == "536" ]]; then
+    echo "==> Applying SM8550 -> QCS8550 (soc_id=603) bind-mount for QAIRT HTP..."
+    install -d /etc/vela-npu /etc/systemd/system/vela-npu.service.d
+    printf '603\n' > /etc/vela-npu/soc_id
+    chmod 0644 /etc/vela-npu/soc_id
+    cat > /etc/systemd/system/vela-npu.service.d/10-soc-id.conf <<'DROPIN'
+[Service]
+BindReadOnlyPaths=/etc/vela-npu/soc_id:/sys/devices/soc0/soc_id
+DROPIN
+    echo "/etc/vela-npu" >> "$MANIFEST"
+    echo "/etc/systemd/system/vela-npu.service.d/10-soc-id.conf" >> "$MANIFEST"
+  fi
+
   systemctl daemon-reload
   systemctl reset-failed vela-npu.service vela-npu-listener.service vela-npu-setup.service 2>/dev/null || true
   if systemctl list-unit-files vela-npu-setup.service >/dev/null 2>&1; then
@@ -318,6 +334,7 @@ cmd_uninstall() {
     done < "$MANIFEST"
     rm -f "$MANIFEST"
     rmdir /usr/lib64 2>/dev/null || true
+    rmdir /etc/systemd/system/vela-npu.service.d 2>/dev/null || true
   fi
   systemctl daemon-reload
   udevadm control --reload
