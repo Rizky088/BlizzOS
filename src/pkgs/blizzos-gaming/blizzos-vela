@@ -17,7 +17,7 @@ usage() {
 Usage: blizzos-vela <command> [args...]
 
 Commands:
-  setup                          Install Vela NPU backend, DSP files, Vulkan layers, and OptiScaler assets (sudo)
+  setup                          Install Vela NPU backend, DSP skels/files, Vulkan layers, and OptiScaler assets (sudo)
   run [options] [--] <cmd...>    Launch a game or Gamescope session with Vela NPU upscaling / FrameGen
   attach <game_exe_dir>          Install OptiScaler (dxgi.dll) into a DX11/DX12 game folder for FSR 4
   detach <game_exe_dir>          Remove OptiScaler from a game folder and restore original dxgi.dll
@@ -33,11 +33,6 @@ Run options:
   --overlay                      Show Vela FrameGen on-screen overlay
   --fsr4 / --fsr4-fast           Enable FSR 4 / FSR 4 Fast on NPU (for attached OptiScaler games)
   --vk-dlss                      Spoof NVIDIA GPU for native Vulkan DLSS -> FSR 4 games
-
-Examples:
-  blizzos-vela run --fg 2 --anti-lag -- gamescope -W 1920 -H 1080 -- %command%
-  blizzos-vela run --sr 2x --fg 2 --overlay -- vkcube
-  blizzos-vela run --fsr4 --fg 2 --anti-lag -- %command%
 HELP
 }
 
@@ -73,17 +68,19 @@ cmd_setup() {
   unsquashfs -q -f -d "$_VELA_MNT" "$_VELA_WORK/$IMAGE"
   systemctl stop vela-npu.service vela-npu-listener.service cdsprpcd.service 2>/dev/null || true
 
-  install -d /var/lib/vela-npu /usr/lib/rfsa/adsp "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR"
+  install -d /var/lib/vela-npu /usr/lib/rfsa/adsp /usr/lib64 "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR"
   : > "$MANIFEST"
 
   if [[ -d "$_VELA_MNT/usr/lib64/vela-npu" ]]; then
     rm -rf /usr/lib/vela-npu
     cp -a "$_VELA_MNT/usr/lib64/vela-npu" /usr/lib/vela-npu
     install -d "$LAYER_DIR"
+    ln -sfn /usr/lib/vela-npu /usr/lib64/vela-npu
     echo "/usr/lib/vela-npu" >> "$MANIFEST"
+    echo "/usr/lib64/vela-npu" >> "$MANIFEST"
   fi
 
-  for sub in lib/systemd/system lib/udev/rules.d bin; do
+  for sub in lib/rfsa/adsp lib/systemd/system lib/udev/rules.d bin; do
     if [[ -d "$_VELA_MNT/usr/$sub" ]]; then
       while IFS= read -r -d '' f; do
         rel="${f#"$_VELA_MNT/usr/$sub/"}"
@@ -94,6 +91,13 @@ cmd_setup() {
       done < <(find "$_VELA_MNT/usr/$sub" -maxdepth 3 \( -type f -o -type l \) -print0)
     fi
   done
+
+  # Ensure any Hexagon QNN *Skel*.so inside the sysext is present in /usr/lib/rfsa/adsp
+  while IFS= read -r -d '' skel; do
+    dest="/usr/lib/rfsa/adsp/$(basename "$skel")"
+    cp -a "$skel" "$dest"
+    echo "$dest" >> "$MANIFEST"
+  done < <(find "$_VELA_MNT" -type f -name '*Skel*.so' -print0)
 
   echo "==> Installing Vela Vulkan implicit layers and OptiScaler assets..."
   python3 - "$_VELA_WORK/$ZIP_NAME" "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR" "$MANIFEST" << 'PY'
@@ -154,12 +158,16 @@ PY
     echo "/usr/lib/rfsa/adsp/$name" >> "$MANIFEST"
   done
 
+  echo "==> /usr/lib/rfsa/adsp contents:"
+  ls -la /usr/lib/rfsa/adsp
+
   echo "==> Reloading udev, systemd, and starting vela-npu.service..."
   modprobe system_heap 2>/dev/null || true
   udevadm control --reload
   udevadm trigger --action=change --settle --subsystem-match=misc --sysname-match=fastrpc-cdsp || true
   udevadm trigger --action=change --settle --subsystem-match=dma_heap --sysname-match=system || true
   systemctl daemon-reload
+  systemctl reset-failed vela-npu.service vela-npu-listener.service vela-npu-setup.service 2>/dev/null || true
   if systemctl list-unit-files vela-npu-setup.service >/dev/null 2>&1; then
     systemctl restart vela-npu-setup.service || true
   fi
@@ -309,6 +317,7 @@ cmd_uninstall() {
       [[ -n "$item" && "$item" != "/" ]] && rm -rf "$item"
     done < "$MANIFEST"
     rm -f "$MANIFEST"
+    rmdir /usr/lib64 2>/dev/null || true
   fi
   systemctl daemon-reload
   udevadm control --reload
