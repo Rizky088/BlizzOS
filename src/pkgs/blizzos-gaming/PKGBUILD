@@ -1,6 +1,6 @@
 pkgname=blizzos-gaming
 pkgver=1.2
-pkgrel=1
+pkgrel=2
 pkgdesc="BlizzOS Turnip/Mesa, PipeWire, zram, and ARM64 gaming tuning"
 arch=('aarch64')
 license=('MIT')
@@ -14,7 +14,7 @@ depends=(
   'pipewire'
   'pipewire-pulse'
   'wireplumber'
-)
+ 'squashfs-tools')
 source=('99-blizzos-gaming.conf' 'zram-generator.conf' '90-blizzos-gaming.conf')
 sha256sums=('SKIP' 'SKIP' 'SKIP')
 

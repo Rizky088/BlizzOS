@@ -47,53 +47,56 @@ need_root() {
 
 cmd_setup() {
   need_root setup
+  command -v unsquashfs >/dev/null 2>&1 || { echo "Missing unsquashfs. Run: snow get squashfs-tools" >&2; exit 1; }
   local user_name="${SUDO_USER:-$(id -un 1000 2>/dev/null || echo blizz)}"
-  local work mnt slot part
-  work=$(mktemp -d /tmp/blizzos-vela.XXXXXXXX)
-  mnt="$work/mnt"
-  mkdir -p "$mnt"
+  local slot part
+  _VELA_WORK=$(mktemp -d /tmp/blizzos-vela.XXXXXXXX)
+  _VELA_MNT="$_VELA_WORK/mnt"
+  mkdir -p "$_VELA_MNT"
   cleanup() {
-    mountpoint -q "$mnt" && umount "$mnt" || true
-    rm -rf "$work"
+    if [[ -n "${_VELA_MNT:-}" ]] && mountpoint -q "$_VELA_MNT" 2>/dev/null; then
+      umount "$_VELA_MNT" || true
+    fi
+    [[ -n "${_VELA_WORK:-}" ]] && rm -rf "$_VELA_WORK"
   }
   trap cleanup EXIT
 
   echo "==> Downloading $IMAGE and $ZIP_NAME ($TAG)..."
-  curl -fL --retry 3 -o "$work/$IMAGE" "$BASE_URL/$IMAGE"
-  echo "$IMAGE_SHA256  $work/$IMAGE" | sha256sum -c --status
-  curl -fL --retry 3 -o "$work/$ZIP_NAME" "$BASE_URL/$ZIP_NAME"
-  curl -fL --retry 3 -o "$work/$ZIP_NAME.sha256" "$BASE_URL/$ZIP_NAME.sha256"
-  (cd "$work" && sha256sum -c --status "$ZIP_NAME.sha256")
+  curl -fL --retry 3 -o "$_VELA_WORK/$IMAGE" "$BASE_URL/$IMAGE"
+  echo "$IMAGE_SHA256  $_VELA_WORK/$IMAGE" | sha256sum -c --status
+  curl -fL --retry 3 -o "$_VELA_WORK/$ZIP_NAME" "$BASE_URL/$ZIP_NAME"
+  curl -fL --retry 3 -o "$_VELA_WORK/$ZIP_NAME.sha256" "$BASE_URL/$ZIP_NAME.sha256"
+  (cd "$_VELA_WORK" && sha256sum -c --status "$ZIP_NAME.sha256")
   echo "    SHA-256 verified for both archives."
 
-  echo "==> Installing Vela NPU runtime to Arch paths (/usr/lib/vela-npu)..."
-  mount -o loop,ro "$work/$IMAGE" "$mnt"
+  echo "==> Extracting Vela NPU runtime to Arch paths (/usr/lib/vela-npu)..."
+  unsquashfs -q -f -d "$_VELA_MNT" "$_VELA_WORK/$IMAGE"
   systemctl stop vela-npu.service vela-npu-listener.service cdsprpcd.service 2>/dev/null || true
 
   install -d /var/lib/vela-npu /usr/lib/rfsa/adsp "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR"
   : > "$MANIFEST"
 
-  if [[ -d "$mnt/usr/lib64/vela-npu" ]]; then
+  if [[ -d "$_VELA_MNT/usr/lib64/vela-npu" ]]; then
     rm -rf /usr/lib/vela-npu
-    cp -a "$mnt/usr/lib64/vela-npu" /usr/lib/vela-npu
+    cp -a "$_VELA_MNT/usr/lib64/vela-npu" /usr/lib/vela-npu
     install -d "$LAYER_DIR"
     echo "/usr/lib/vela-npu" >> "$MANIFEST"
   fi
 
   for sub in lib/systemd/system lib/udev/rules.d bin; do
-    if [[ -d "$mnt/usr/$sub" ]]; then
+    if [[ -d "$_VELA_MNT/usr/$sub" ]]; then
       while IFS= read -r -d '' f; do
-        rel="${f#"$mnt/usr/$sub/"}"
+        rel="${f#"$_VELA_MNT/usr/$sub/"}"
         dest="/usr/$sub/$rel"
         install -d "$(dirname "$dest")"
         cp -a "$f" "$dest"
         echo "$dest" >> "$MANIFEST"
-      done < <(find "$mnt/usr/$sub" -maxdepth 3 \( -type f -o -type l \) -print0)
+      done < <(find "$_VELA_MNT/usr/$sub" -maxdepth 3 \( -type f -o -type l \) -print0)
     fi
   done
 
   echo "==> Installing Vela Vulkan implicit layers and OptiScaler assets..."
-  python3 - "$work/$ZIP_NAME" "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR" "$MANIFEST" << 'PY'
+  python3 - "$_VELA_WORK/$ZIP_NAME" "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR" "$MANIFEST" << 'PY'
 import json, os, sys, zipfile
 from pathlib import Path
 
