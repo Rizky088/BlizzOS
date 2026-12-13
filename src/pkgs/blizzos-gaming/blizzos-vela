@@ -5,16 +5,39 @@ VER=41
 TAG=v0.27.0
 IMAGE="vela-npu-sysext-${VER}.raw"
 IMAGE_SHA256="1b79b363ab48acecac5ccd410cc5dd3c93947206b6390aaec4012f940200ca91"
+ZIP_NAME="vela-0.27.0.zip"
 BASE_URL="https://github.com/zrprod9-cmyk/vela/releases/download/${TAG}"
 MANIFEST="/var/lib/vela-npu/blizzos-installed-files.txt"
+LAYER_DIR="/usr/lib/vela-npu/layers"
+VK_IMPLICIT_DIR="/usr/share/vulkan/implicit_layer.d"
+SGSR3_DIR="/usr/share/vela/sgsr3"
 
 usage() {
   cat <<'HELP'
-Usage: blizzos-vela <setup|status|check|uninstall>
-  setup      Download Vela NPU package 41, extract DSP files from dsp_a, and enable vela-npu.service
-  status     Show NPU device nodes and vela-npu.service status
-  check      Run fsr4npu-check against the active NPU daemon
-  uninstall  Stop vela-npu.service and remove installed Vela NPU files
+Usage: blizzos-vela <command> [args...]
+
+Commands:
+  setup                          Install Vela NPU backend, DSP files, Vulkan layers, and OptiScaler assets (sudo)
+  run [options] [--] <cmd...>    Launch a game or Gamescope session with Vela NPU upscaling / FrameGen
+  attach <game_exe_dir>          Install OptiScaler (dxgi.dll) into a DX11/DX12 game folder for FSR 4
+  detach <game_exe_dir>          Remove OptiScaler from a game folder and restore original dxgi.dll
+  status                         Show NPU device nodes, service status, and registered Vulkan layers
+  check                          Verify Hexagon NPU graph execution via fsr4npu-check
+  uninstall                      Stop services and remove all installed Vela NPU + layer files (sudo)
+
+Run options:
+  --sr <2x|1.5x>                 Universal NPU spatial upscaler (2x performance or 1.5x quality)
+  --fg <2|3|4|auto>              Hexagon NPU ML Frame Generation multiplier
+  --target <fps>                 Auto FrameGen targeting a specific FPS (e.g., --target 120)
+  --anti-lag                     Enable FrameGen Anti-Lag (DXVK + VKD3D 1-frame latency pacing)
+  --overlay                      Show Vela FrameGen on-screen overlay
+  --fsr4 / --fsr4-fast           Enable FSR 4 / FSR 4 Fast on NPU (for attached OptiScaler games)
+  --vk-dlss                      Spoof NVIDIA GPU for native Vulkan DLSS -> FSR 4 games
+
+Examples:
+  blizzos-vela run --fg 2 --anti-lag -- gamescope -W 1920 -H 1080 -- %command%
+  blizzos-vela run --sr 2x --fg 2 --overlay -- vkcube
+  blizzos-vela run --fsr4 --fg 2 --anti-lag -- %command%
 HELP
 }
 
@@ -35,21 +58,25 @@ cmd_setup() {
   }
   trap cleanup EXIT
 
-  echo "==> Downloading $IMAGE ($TAG)..."
+  echo "==> Downloading $IMAGE and $ZIP_NAME ($TAG)..."
   curl -fL --retry 3 -o "$work/$IMAGE" "$BASE_URL/$IMAGE"
   echo "$IMAGE_SHA256  $work/$IMAGE" | sha256sum -c --status
-  echo "    SHA-256 verified."
+  curl -fL --retry 3 -o "$work/$ZIP_NAME" "$BASE_URL/$ZIP_NAME"
+  curl -fL --retry 3 -o "$work/$ZIP_NAME.sha256" "$BASE_URL/$ZIP_NAME.sha256"
+  (cd "$work" && sha256sum -c --status "$ZIP_NAME.sha256")
+  echo "    SHA-256 verified for both archives."
 
-  echo "==> Extracting Vela NPU runtime to Arch paths (/usr/lib/vela-npu)..."
+  echo "==> Installing Vela NPU runtime to Arch paths (/usr/lib/vela-npu)..."
   mount -o loop,ro "$work/$IMAGE" "$mnt"
   systemctl stop vela-npu.service vela-npu-listener.service cdsprpcd.service 2>/dev/null || true
 
-  install -d /var/lib/vela-npu /usr/lib/rfsa/adsp
+  install -d /var/lib/vela-npu /usr/lib/rfsa/adsp "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR"
   : > "$MANIFEST"
 
   if [[ -d "$mnt/usr/lib64/vela-npu" ]]; then
     rm -rf /usr/lib/vela-npu
     cp -a "$mnt/usr/lib64/vela-npu" /usr/lib/vela-npu
+    install -d "$LAYER_DIR"
     echo "/usr/lib/vela-npu" >> "$MANIFEST"
   fi
 
@@ -64,6 +91,52 @@ cmd_setup() {
       done < <(find "$mnt/usr/$sub" -maxdepth 3 \( -type f -o -type l \) -print0)
     fi
   done
+
+  echo "==> Installing Vela Vulkan implicit layers and OptiScaler assets..."
+  python3 - "$work/$ZIP_NAME" "$LAYER_DIR" "$VK_IMPLICIT_DIR" "$SGSR3_DIR" "$MANIFEST" << 'PY'
+import json, os, sys, zipfile
+from pathlib import Path
+
+zip_path, layer_dir, vk_dir, sgsr3_dir, manifest_path = sys.argv[1:6]
+layer_dir = Path(layer_dir)
+vk_dir = Path(vk_dir)
+sgsr3_dir = Path(sgsr3_dir)
+recorded = []
+
+layer_map = [
+    ("upscale/assets/npu/libVkLayer_VELA_npu.so", "upscale/assets/npu/VkLayer_VELA_npu.json", "VkLayer_VELA_npu_10_npu.json"),
+    ("upscale/assets/npu/libVkLayer_VELA_npusr.so", "upscale/assets/npu/VkLayer_VELA_npusr.json", "VkLayer_VELA_npu_20_sr.json"),
+    ("upscale/assets/npu/libVkLayer_VELA_npufg.so", "upscale/assets/npu/VkLayer_VELA_npufg.json", "VkLayer_VELA_npu_30_fg.json"),
+]
+
+with zipfile.ZipFile(zip_path) as zf:
+    for so_src, json_src, json_out_name in layer_map:
+        so_dest = layer_dir / Path(so_src).name
+        so_dest.write_bytes(zf.read(so_src))
+        os.chmod(so_dest, 0o755)
+
+        data = json.loads(zf.read(json_src).decode("utf-8"))
+        data["layer"]["library_path"] = str(so_dest)
+        json_dest = vk_dir / json_out_name
+        json_dest.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        os.chmod(json_dest, 0o644)
+        recorded.append(str(json_dest))
+
+    prefix = "upscale/assets/sgsr3/"
+    for info in zf.infolist():
+        if not info.filename.startswith(prefix) or info.is_dir():
+            continue
+        rel = info.filename[len(prefix):]
+        dest = sgsr3_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(zf.read(info.filename))
+        os.chmod(dest, 0o644)
+
+recorded.append(str(sgsr3_dir))
+with open(manifest_path, "a", encoding="utf-8") as mf:
+    for item in recorded:
+        mf.write(item + "\n")
+PY
 
   echo "==> Extracting Hexagon DSP shell & C++ runtime from dsp partition..."
   slot=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^androidboot.slot_suffix=//p' | head -n 1)
@@ -84,6 +157,9 @@ cmd_setup() {
   udevadm trigger --action=change --settle --subsystem-match=misc --sysname-match=fastrpc-cdsp || true
   udevadm trigger --action=change --settle --subsystem-match=dma_heap --sysname-match=system || true
   systemctl daemon-reload
+  if systemctl list-unit-files vela-npu-setup.service >/dev/null 2>&1; then
+    systemctl restart vela-npu-setup.service || true
+  fi
   systemctl enable --now vela-npu.service
 
   sleep 2
@@ -91,17 +167,135 @@ cmd_setup() {
     echo "==> Verifying Hexagon NPU graph execution as $user_name..."
     runuser -u "$user_name" -- /usr/lib64/vela-npu/fsr4npu-check --name fsr4npud_nf4_k1h --runs 10
   fi
-  echo "==> BlizzOS Vela NPU backend installed cleanly."
+  echo "==> BlizzOS Vela NPU + Vulkan layers installed cleanly."
+}
+
+cmd_run() {
+  local sr="" fg="" target="" anti_lag=0 overlay=0 fsr4="" vk_dlss=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --sr) sr="${2:?missing value for --sr}"; shift 2 ;;
+      --fg) fg="${2:?missing value for --fg}"; shift 2 ;;
+      --target) target="${2:?missing value for --target}"; shift 2 ;;
+      --anti-lag) anti_lag=1; shift ;;
+      --overlay) overlay=1; shift ;;
+      --fsr4) fsr4="fsr4"; shift ;;
+      --fsr4-fast) fsr4="fsr4fast"; shift ;;
+      --vk-dlss) vk_dlss=1; shift ;;
+      --) shift; break ;;
+      -h|--help) usage; exit 0 ;;
+      -*) echo "Unknown option: $1" >&2; exit 1 ;;
+      *) break ;;
+    esac
+  done
+
+  [[ $# -gt 0 ]] || { echo "blizzos-vela run: missing command after options" >&2; exit 1; }
+  mkdir -p /tmp/vela-live
+  local tag="${STEAM_COMPAT_APP_ID:-${SteamAppId:-default}}"
+
+  if [[ -n "$sr" ]]; then
+    export VELA_NPUSR=1
+    export VELA_NPUSR_LOG_FILE="/tmp/vela-live/npusr-${tag}.log"
+    case "$sr" in
+      1.5x|quality) export VELA_NPUSR_15X=1 ;;
+      2x|performance) unset VELA_NPUSR_15X || true ;;
+      *) echo "Invalid --sr mode '$sr' (use 2x or 1.5x)" >&2; exit 1 ;;
+    esac
+  fi
+
+  if [[ -n "$fg" || -n "$target" ]]; then
+    export VELA_NPUFG=1
+    export VELA_NPUFG_ASYNC=1
+    export VELA_NPUFG_LOG_FILE="/tmp/vela-live/npufg-${tag}.log"
+    if [[ -n "$target" ]]; then
+      export VELA_FG_MULT=auto
+      export VELA_NPUFG_TARGET_FPS="$target"
+    elif [[ "$fg" == "auto" ]]; then
+      export VELA_FG_MULT=auto
+    else
+      export VELA_NPUFG_MULT="$fg"
+    fi
+    [[ $overlay -eq 1 ]] && export VELA_NPUFG_OVERLAY=1
+  fi
+
+  if [[ $anti_lag -eq 1 ]]; then
+    export VELA_ANTI_LAG=1
+    export VKD3D_SWAPCHAIN_LATENCY_FRAMES="${VKD3D_SWAPCHAIN_LATENCY_FRAMES:-1}"
+    local dxvk_defaults="dxgi.maxFrameLatency = 1; d3d9.maxFrameLatency = 1; dxvk.latencySleep = True; dxvk.disableNvLowLatency2 = True; dxvk.enableNvLowLatency2 = False"
+    export DXVK_CONFIG="${dxvk_defaults}${DXVK_CONFIG:+; $DXVK_CONFIG}"
+  fi
+
+  if [[ -n "$fsr4" ]]; then
+    export VELA_NPU=1
+    export VELA_NPU_LOG_FILE="/tmp/vela-live/npu-${tag}.log"
+    printf 'model=%s\nnpu=2\nnpuexact=1\n' "$fsr4" > "/tmp/vela-live/${tag}.ini"
+    case ",${VKD3D_CONFIG:-}," in
+      *,descriptor_heap,*|*,no_descriptor_heap,*) ;;
+      *) export VKD3D_CONFIG="${VKD3D_CONFIG:+${VKD3D_CONFIG},}no_descriptor_heap" ;;
+    esac
+    case ";${WINEDLLOVERRIDES:-};" in
+      *"dxgi=n,b"*) ;;
+      *) export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+${WINEDLLOVERRIDES};}dxgi=n,b" ;;
+    esac
+  fi
+
+  if [[ $vk_dlss -eq 1 ]]; then
+    export VELA_VK_SPOOF_GPU=nvidia
+    export VELA_VK_FSR4=1
+  fi
+
+  exec "$@"
+}
+
+cmd_attach() {
+  local dir="${1:?Usage: blizzos-vela attach <game_exe_dir>}"
+  [[ -d "$dir" ]] || { echo "Directory not found: $dir" >&2; exit 1; }
+  [[ -f "$SGSR3_DIR/OptiScaler.dll" ]] || { echo "OptiScaler assets missing. Run: sudo blizzos-vela setup" >&2; exit 1; }
+
+  local marker="$dir/.blizzos-vela-attached"
+  if [[ -f "$dir/dxgi.dll" && ! -f "$marker" && ! -f "$dir/dxgi.dll.blizzos-bak" ]]; then
+    mv "$dir/dxgi.dll" "$dir/dxgi.dll.blizzos-bak"
+  fi
+  cp -a "$SGSR3_DIR/OptiScaler.dll" "$dir/dxgi.dll"
+  cp -a "$SGSR3_DIR/OptiScaler.ini" "$dir/OptiScaler.ini"
+  for extra in OptiPatcher.asi amd_fidelityfx_dx12.dll amd_fidelityfx_vk.dll amd_fidelityfx_upscaler_vk.dll dittosr; do
+    [[ -e "$SGSR3_DIR/$extra" ]] && cp -a "$SGSR3_DIR/$extra" "$dir/$extra"
+  done
+  printf 'dxgi.dll\nOptiScaler.ini\nOptiPatcher.asi\namd_fidelityfx_dx12.dll\namd_fidelityfx_vk.dll\namd_fidelityfx_upscaler_vk.dll\ndittosr\n' > "$marker"
+  echo "==> Attached Vela OptiScaler to $dir"
+  echo "    Launch with: blizzos-vela run --fsr4 -- <game command>"
+}
+
+cmd_detach() {
+  local dir="${1:?Usage: blizzos-vela detach <game_exe_dir>}"
+  local marker="$dir/.blizzos-vela-attached"
+  [[ -f "$marker" ]] || { echo "No BlizzOS Vela attachment found in $dir" >&2; exit 1; }
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && rm -rf "$dir/$f"
+  done < "$marker"
+  rm -f "$marker"
+  if [[ -f "$dir/dxgi.dll.blizzos-bak" ]]; then
+    mv "$dir/dxgi.dll.blizzos-bak" "$dir/dxgi.dll"
+  fi
+  echo "==> Detached Vela OptiScaler from $dir"
 }
 
 cmd_status() {
+  echo "==> Device nodes:"
   ls -la /dev/fastrpc* /dev/dma_heap* 2>/dev/null || true
+  echo "==> Vulkan implicit layers:"
+  ls -la "$VK_IMPLICIT_DIR"/VkLayer_VELA_*.json 2>/dev/null || echo "  (not installed)"
+  echo "==> Service:"
   systemctl status vela-npu.service --no-pager -l || true
 }
 
 cmd_check() {
   [[ -x /usr/lib64/vela-npu/fsr4npu-check ]] || { echo "Vela NPU not installed. Run: sudo blizzos-vela setup" >&2; exit 1; }
   /usr/lib64/vela-npu/fsr4npu-check --name fsr4npud_nf4_k1h --runs 10
+  if command -v vulkaninfo >/dev/null 2>&1; then
+    echo "==> Vulkan loader check:"
+    vulkaninfo --summary 2>/dev/null | grep -i VELA || echo "  (no VELA layer reported — check $VK_IMPLICIT_DIR)"
+  fi
 }
 
 cmd_uninstall() {
@@ -115,13 +309,16 @@ cmd_uninstall() {
   fi
   systemctl daemon-reload
   udevadm control --reload
-  echo "==> Vela NPU removed."
+  echo "==> Vela NPU and Vulkan layers removed."
 }
 
 case "${1:-}" in
-  setup) cmd_setup ;;
-  status) cmd_status ;;
-  check) cmd_check ;;
-  uninstall) cmd_uninstall ;;
+  setup) shift; cmd_setup "$@" ;;
+  run) shift; cmd_run "$@" ;;
+  attach) shift; cmd_attach "$@" ;;
+  detach) shift; cmd_detach "$@" ;;
+  status) shift; cmd_status "$@" ;;
+  check) shift; cmd_check "$@" ;;
+  uninstall) shift; cmd_uninstall "$@" ;;
   *) usage; exit 1 ;;
 esac
