@@ -9,7 +9,7 @@ makedepends=('cargo')
 provides=('snow')
 conflicts=('snow')
 replaces=('snow')
-options=('!debug')
+options=('!debug' '!lto')
 
 build() {
   export CARGO_TARGET_DIR="$srcdir/target"
