@@ -1,0 +1,32 @@
+pkgname=blizzos-settings
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="BlizzOS CachyOS-inspired sysctl, UFS I/O, ananicy-cpp rules, earlyoom, and tablet tuning"
+arch=('any')
+license=('GPL-3.0-only')
+depends=('ananicy-cpp' 'earlyoom' 'pacman-contrib')
+optdepends=('power-profiles-daemon: performance profile switching for game-performance')
+makedepends=('git')
+provides=('cachyos-ananicy-rules')
+conflicts=('cachyos-ananicy-rules' 'ananicy-rules-git')
+backup=('etc/sysctl.d/99-zz-blizzos-settings.conf' 'etc/ananicy.d/ananicy.conf')
+source=('ananicy-rules::git+https://github.com/CachyOS/ananicy-rules.git')
+sha256sums=('SKIP')
+
+package() {
+  local f="$startdir/files"
+  install -Dm644 "$f/99-zz-blizzos-settings.conf" "$pkgdir/etc/sysctl.d/99-zz-blizzos-settings.conf"
+  install -Dm644 "$f/60-blizzos-tuning.rules"     "$pkgdir/usr/lib/udev/rules.d/60-blizzos-tuning.rules"
+  install -Dm644 "$f/99-blizzos-thp.conf"         "$pkgdir/usr/lib/tmpfiles.d/99-blizzos-thp.conf"
+  install -Dm644 "$f/10-blizzos-size.conf"        "$pkgdir/usr/lib/systemd/journald.conf.d/10-blizzos-size.conf"
+  install -Dm644 "$f/76-blizzos-wayland.conf"     "$pkgdir/usr/lib/environment.d/76-blizzos-wayland.conf"
+  install -Dm644 "$f/10-blizzos-earlyoom.conf"    "$pkgdir/usr/lib/systemd/system/earlyoom.service.d/10-blizzos.conf"
+  install -Dm755 "$f/game-performance"            "$pkgdir/usr/bin/game-performance"
+
+  install -d "$pkgdir/etc/ananicy.d"
+  cp -R "$srcdir/ananicy-rules/"*.cgroups \
+        "$srcdir/ananicy-rules/"*.types \
+        "$srcdir/ananicy-rules/ananicy.conf" \
+        "$srcdir/ananicy-rules/00-default" \
+        "$pkgdir/etc/ananicy.d/"
+}

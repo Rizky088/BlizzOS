@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+set -euo pipefail
+if [[ $# -eq 0 ]]; then
+  echo "Usage: game-performance <command> [args...]" >&2
+  exit 1
+fi
+
+if command -v powerprofilesctl >/dev/null 2>&1; then
+  if [[ ${GAME_PERFORMANCE_SCREENSAVER_ON:-0} == 1 ]] || ! command -v systemd-inhibit >/dev/null 2>&1; then
+    exec powerprofilesctl launch -p performance -r "BlizzOS game-performance" -- "$@"
+  else
+    exec systemd-inhibit --what=idle --who=game-performance --why="Running game" \
+      powerprofilesctl launch -p performance -r "BlizzOS game-performance" -- "$@"
+  fi
+fi
+exec "$@"
