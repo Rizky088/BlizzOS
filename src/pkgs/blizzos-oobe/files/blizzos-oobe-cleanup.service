@@ -1,0 +1,10 @@
+[Unit]
+Description=Remove temporary BlizzOS OOBE user
+ConditionPathExists=/var/lib/blizzos/oobe-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -c 'rm -f /etc/sudoers.d/10-blizzos-oobe; id blizz-oobe >/dev/null 2>&1 && userdel -rf blizz-oobe || true; systemctl disable blizzos-oobe-cleanup.service'
+
+[Install]
+WantedBy=multi-user.target

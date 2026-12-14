@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+import configparser
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REGREET_TOML = Path("/etc/greetd/regreet.toml")
+
+
+def gget(key: str) -> str:
+    try:
+        out = subprocess.check_output(
+            ["gsettings", "get", "org.gnome.desktop.interface", key],
+            text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        return out.strip("'\"")
+    except Exception:
+        return ""
+
+
+def read_gtk4_ini(home: Path) -> dict[str, str]:
+    ini = home / ".config/gtk-4.0/settings.ini"
+    out = {}
+    if ini.is_file():
+        cp = configparser.ConfigParser()
+        cp.read(ini)
+        if cp.has_section("Settings"):
+            out = dict(cp.items("Settings"))
+    return out
+
+
+def ensure_system_theme(name: str, home: Path):
+    if not name or name in ("Adwaita", "Adwaita-dark", "Default"):
+        return
+    sys_dir = Path("/usr/share/themes") / name
+    if sys_dir.is_dir():
+        return
+    for cand in (home / ".themes" / name, home / ".local/share/themes" / name):
+        if cand.is_dir():
+            shutil.copytree(cand, sys_dir, dirs_exist_ok=True)
+            print(f"Copied theme '{name}' to {sys_dir} for greeter access.")
+            return
+
+
+def write_toml(theme: str, icon: str, font: str, dark: bool):
+    lines = [
+        "[appearance]",
+        'greeting_msg = "BlizzOS"',
+        "",
+        "[GTK]",
+        f"application_prefer_dark_theme = {'true' if dark else 'false'}",
+    ]
+    if theme:
+        lines.append(f'theme_name = "{theme}"')
+    if icon:
+        lines.append(f'icon_theme_name = "{icon}"')
+    if font:
+        lines.append(f'font_name = "{font}"')
+    lines += [
+        "",
+        "[widget.clock]",
+        'format = "%a %H:%M"',
+        'resolution = "500ms"',
+        "label_width = 160",
+        "",
+    ]
+    REGREET_TOML.parent.mkdir(parents=True, exist_ok=True)
+    REGREET_TOML.write_text("\n".join(lines), encoding="utf-8")
+
+
+def main():
+    if os.geteuid() != 0:
+        os.execvp("sudo", ["sudo", "-E", sys.argv[0], *sys.argv[1:]])
+
+    if "--reset" in sys.argv:
+        write_toml("", "", "JetBrainsMono Nerd Font 14", True)
+        print("ReGreet reset to BlizzOS default theme.")
+        return
+
+    sudo_user = os.environ.get("SUDO_USER")
+    home = Path(f"/home/{sudo_user}") if sudo_user else Path.home()
+    ini = read_gtk4_ini(home)
+
+    theme = ini.get("gtk-theme-name") or gget("gtk-theme")
+    icon = ini.get("gtk-icon-theme-name") or gget("icon-theme")
+    font = ini.get("gtk-font-name") or gget("font-name") or "JetBrainsMono Nerd Font 14"
+    dark_str = ini.get("gtk-application-prefer-dark-theme", "")
+    color_scheme = gget("color-scheme")
+    dark = (dark_str.lower() in ("1", "true", "yes")) or ("dark" in color_scheme) or (not dark_str)
+
+    if theme in ("Adwaita", "Default", ""):
+        theme = ""
+    else:
+        ensure_system_theme(theme, home)
+
+    write_toml(theme, icon, font, dark)
+    print(f"Synced ReGreet -> theme='{theme or 'BlizzOS default'}' icon='{icon}' font='{font}' dark={dark}")
+
+
+if __name__ == "__main__":
+    main()

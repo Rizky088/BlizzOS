@@ -1,0 +1,41 @@
+window {
+  background-color: #0e1014;
+  color: #e4e6eb;
+}
+
+frame {
+  background-color: #161920;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+entry, dropdown > button {
+  background-image: none;
+  background-color: #1e222b;
+  color: #f0f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+entry:focus-within {
+  border-color: #89b4fa;
+}
+
+button.suggested-action {
+  background-image: none;
+  background-color: #89b4fa;
+  color: #0e1014;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 8px 20px;
+}
+
+button.destructive-action {
+  background-image: none;
+  background-color: rgba(243, 139, 168, 0.18);
+  color: #f38ba8;
+  border: 1px solid rgba(243, 139, 168, 0.40);
+  border-radius: 10px;
+}

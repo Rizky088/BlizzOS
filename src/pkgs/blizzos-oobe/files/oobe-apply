@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SUDOERS_OOBE = Path("/etc/sudoers.d/10-blizzos-oobe")
+PROFILE_CONF = Path("/etc/blizzos/oobe-profile.conf")
+SHENG_STATE = Path("/var/lib/sheng")
+BLIZZ_STATE = Path("/var/lib/blizzos")
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, text=True, capture_output=True, **kw)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"Command failed: {cmd}").strip())
+    return r
+
+
+def load_profile_conf() -> dict[str, str]:
+    out = {}
+    if PROFILE_CONF.is_file():
+        for line in PROFILE_CONF.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+def configure_autologin(user: str, conf: dict[str, str]):
+    dm = conf.get("DISPLAY_MANAGER", "")
+    session_cmd = conf.get("SESSION_CMD", "")
+
+    if dm == "greetd.service" and session_cmd:
+        cfg_path = Path("/etc/greetd/config.toml")
+        if cfg_path.is_file():
+            text = cfg_path.read_text(encoding="utf-8")
+            text = re.sub(r'(?ms)^\[initial_session\]\n.*?(?=^\[|\Z)', '', text)
+            block = f'[initial_session]\ncommand = "{session_cmd}"\nuser = "{user}"\n\n'
+            if "[default_session]" in text:
+                text = text.replace("[default_session]", block + "[default_session]", 1)
+            else:
+                text = text.rstrip() + "\n\n" + block
+            cfg_path.write_text(text, encoding="utf-8")
+    elif dm == "sddm.service":
+        d = Path("/etc/sddm.conf.d")
+        d.mkdir(parents=True, exist_ok=True)
+        sess = conf.get("SDDM_SESSION", "plasma")
+        (d / "10-blizzos-autologin.conf").write_text(
+            f"[Autologin]\nUser={user}\nSession={sess}\n", encoding="utf-8"
+        )
+    elif dm == "gdm.service":
+        cfg_path = Path("/etc/gdm/custom.conf")
+        text = cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else "[daemon]\n"
+        if "[daemon]" not in text:
+            text = "[daemon]\n" + text
+        text = re.sub(r'(?m)^AutomaticLoginEnable=.*\n?', '', text)
+        text = re.sub(r'(?m)^AutomaticLogin=.*\n?', '', text)
+        text = text.replace("[daemon]\n", f"[daemon]\nAutomaticLoginEnable=True\nAutomaticLogin={user}\n", 1)
+        cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        cfg_path.write_text(text, encoding="utf-8")
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.exit("oobe-apply must run as root")
+
+    if "--reboot" in sys.argv:
+        SUDOERS_OOBE.unlink(missing_ok=True)
+        subprocess.Popen(["systemctl", "reboot"])
+        return
+
+    data = json.loads(sys.stdin.read())
+    user = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+    hostname = str(data.get("hostname", "")).strip()
+    tz = str(data.get("timezone", "UTC")).strip()
+    autologin = bool(data.get("autologin", False))
+
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", user):
+        sys.exit("Invalid username")
+    if not password:
+        sys.exit("Password cannot be empty")
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
+        sys.exit("Invalid hostname")
+    tz_path = Path("/usr/share/zoneinfo") / tz
+    if ".." in tz or not tz_path.is_file():
+        sys.exit(f"Invalid timezone: {tz}")
+
+    try:
+        pwd.getpwnam(user)
+        sys.exit(f"Username '{user}' already exists")
+    except KeyError:
+        pass
+
+    cmd = ["useradd", "-m", "-G", "wheel,video,input,render", "-s", "/usr/bin/bash"]
+    try:
+        pwd.getpwuid(1000)
+    except KeyError:
+        cmd.extend(["-u", "1000"])
+    cmd.append(user)
+    run(cmd)
+
+    run(["chpasswd"], input=f"{user}:{password}\n")
+
+    Path("/etc/hostname").write_text(hostname + "\n", encoding="utf-8")
+    hosts_path = Path("/etc/hosts")
+    hosts = hosts_path.read_text(encoding="utf-8") if hosts_path.is_file() else "127.0.0.1 localhost\n::1 localhost\n"
+    if re.search(r"(?m)^127\.0\.1\.1\s+", hosts):
+        hosts = re.sub(r"(?m)^127\.0\.1\.1\s+.*$", f"127.0.1.1 {hostname}.localdomain {hostname}", hosts)
+    else:
+        hosts = hosts.rstrip() + f"\n127.0.1.1 {hostname}.localdomain {hostname}\n"
+    hosts_path.write_text(hosts, encoding="utf-8")
+
+    localtime = Path("/etc/localtime")
+    localtime.unlink(missing_ok=True)
+    localtime.symlink_to(tz_path)
+
+    conf = load_profile_conf()
+    if autologin:
+        configure_autologin(user, conf)
+
+    SHENG_STATE.mkdir(parents=True, exist_ok=True)
+    (SHENG_STATE / "first-user").write_text(user + "\n", encoding="utf-8")
+    (SHENG_STATE / "console-initialized").touch()
+
+    BLIZZ_STATE.mkdir(parents=True, exist_ok=True)
+    (BLIZZ_STATE / "oobe-done").touch()
+
+    run(["systemctl", "disable", "blizzos-oobe.service"])
+    run(["systemctl", "enable", "blizzos-oobe-cleanup.service"])
+    run(["systemctl", "set-default", "graphical.target"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        sys.exit(str(exc))

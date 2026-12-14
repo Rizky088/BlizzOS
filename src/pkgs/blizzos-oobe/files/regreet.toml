@@ -1,0 +1,11 @@
+[appearance]
+greeting_msg = "BlizzOS"
+
+[GTK]
+application_prefer_dark_theme = true
+font_name = "JetBrainsMono Nerd Font 14"
+
+[widget.clock]
+format = "%a %H:%M"
+resolution = "500ms"
+label_width = 160

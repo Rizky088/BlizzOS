@@ -1,0 +1,25 @@
+[Unit]
+Description=BlizzOS Graphical First-Boot Setup
+After=systemd-user-sessions.service systemd-udevd.service NetworkManager.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+ConditionPathExists=!/var/lib/sheng/console-initialized
+ConditionPathExists=/etc/sheng/graphical
+
+[Service]
+Type=simple
+User=blizz-oobe
+PAMName=blizzos-oobe
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/lib/blizzos/oobe-session
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

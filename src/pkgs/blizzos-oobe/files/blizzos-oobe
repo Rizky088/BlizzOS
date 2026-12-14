@@ -1,0 +1,535 @@
+#!/usr/bin/python3
+import argparse
+import ctypes
+import json
+import re
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+parser = argparse.ArgumentParser(add_help=False)
+parser.add_argument("--demo", action="store_true")
+parser.add_argument("--logo", default="")
+parser.add_argument("--font", default="")
+ARGS, GTK_ARGS = parser.parse_known_args()
+
+BRAND_FONT_FAMILY = ""
+FONT_CANDIDATES = [
+    Path(ARGS.font) if ARGS.font else None,
+    Path("/usr/share/fonts/blizzos/brand.ttf"),
+    Path("/usr/share/fonts/blizzos/brand.otf"),
+]
+for fp in FONT_CANDIDATES:
+    if fp and fp.is_file():
+        font_path = str(fp.resolve())
+        try:
+            libfc = ctypes.CDLL("libfontconfig.so.1")
+            libfc.FcConfigGetCurrent.restype = ctypes.c_void_p
+            libfc.FcConfigAppFontAddFile.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            libfc.FcConfigAppFontAddFile.restype = ctypes.c_int
+            libfc.FcConfigAppFontAddFile(libfc.FcConfigGetCurrent(), font_path.encode("utf-8"))
+            fam = subprocess.check_output(
+                ["fc-query", "--format=%{family[0]}", font_path], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            if fam:
+                BRAND_FONT_FAMILY = fam
+                break
+        except Exception as e:
+            print(f"Warning: could not load custom font {font_path}: {e}", file=sys.stderr)
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Graphene", "1.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Graphene, Gtk
+
+DEMO = ARGS.demo
+BRAND_FONT_CSS = f'font-family: "{BRAND_FONT_FAMILY}", sans-serif;' if BRAND_FONT_FAMILY else ""
+
+CSS = f"""
+window {{
+  background-color: #0e1014;
+  color: #e4e6eb;
+}}
+
+.brand-title {{
+  {BRAND_FONT_CSS}
+  font-size: 108px;
+  font-weight: 800;
+  letter-spacing: 0px;
+  color: #f0f2f5;
+}}
+
+.oobe-card {{
+  background-color: #161920;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 36px;
+}}
+
+.step-label {{
+  font-size: 16px;
+  font-weight: 600;
+  color: #7d8596;
+}}
+
+.title {{
+  font-size: 34px;
+  font-weight: 700;
+  color: #f0f2f5;
+}}
+
+.field-label {{
+  font-size: 18px;
+  color: #a1a8b8;
+  margin-top: 6px;
+}}
+
+.muted {{
+  color: #8b93a6;
+  font-size: 18px;
+}}
+
+.err {{
+  color: #f38ba8;
+  font-size: 15px;
+}}
+
+entry, passwordentry {{
+  background-image: none;
+  background-color: #1e222b;
+  color: #f0f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  min-height: 54px;
+  font-size: 18px;
+  padding: 0 12px;
+}}
+
+entry:focus-within, passwordentry:focus-within {{
+  border-color: #89b4fa;
+}}
+
+dropdown > button {{
+  background-image: none;
+  background-color: #1e222b;
+  color: #f0f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  min-height: 54px;
+  font-size: 18px;
+  padding: 0 14px;
+}}
+
+dropdown > button:hover {{
+  background-color: #252a36;
+}}
+
+popover > contents {{
+  background-color: #1a1e26;
+  color: #f0f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  font-size: 16px;
+}}
+
+button.primary {{
+  background-image: none;
+  background-color: #89b4fa;
+  color: #0e1014;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 11px 24px;
+}}
+
+button.primary:hover {{
+  background-color: #a3c5fb;
+}}
+
+button.subtle, togglebutton.osk {{
+  background-image: none;
+  background-color: #1e222b;
+  color: #d5d9e2;
+  font-size: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 18px;
+}}
+
+button.subtle:hover, togglebutton.osk:hover {{
+  background-color: #262b36;
+}}
+
+togglebutton.osk:checked {{
+  background-color: rgba(137, 180, 250, 0.22);
+  border-color: #89b4fa;
+  color: #dbe8ff;
+}}
+""".encode("utf-8")
+
+
+class ScaledLogo(Gtk.Widget):
+    def __init__(self, path: Path):
+        super().__init__()
+        self._path = str(path)
+        self._tex = None
+        self._w = 1
+        self._h = 1
+
+    def set_target_height(self, cap_h: int):
+        scale = max(self.get_scale_factor(), 2)
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(self._path, -1, cap_h * scale, True)
+        self._tex = Gdk.Texture.new_for_pixbuf(pb)
+        self._h = cap_h
+        self._w = max(round(cap_h * (pb.get_width() / pb.get_height())), 1)
+        self.queue_resize()
+        self.queue_draw()
+
+    def do_measure(self, orientation, for_size):
+        size = self._w if orientation == Gtk.Orientation.HORIZONTAL else self._h
+        return (size, size, -1, -1)
+
+    def do_snapshot(self, snapshot):
+        if self._tex:
+            rect = Graphene.Rect()
+            rect.init(0, 0, float(self.get_width()), float(self.get_height()))
+            snapshot.append_texture(self._tex, rect)
+
+
+def find_logo_path() -> Path | None:
+    candidates = [
+        Path(ARGS.logo) if ARGS.logo else None,
+        Path("/usr/share/blizzos/blizzos-oobe-logo.svg"),
+        Path("/usr/share/pixmaps/blizzos.svg"),
+        Path("/usr/share/pixmaps/blizzos.png"),
+    ]
+    for p in candidates:
+        if p and p.is_file():
+            return p
+    return None
+
+
+def load_timezones() -> list[str]:
+    try:
+        out = subprocess.check_output(["timedatectl", "list-timezones"], text=True, stderr=subprocess.DEVNULL)
+        tzs = [line.strip() for line in out.splitlines() if line.strip()]
+        if tzs:
+            return tzs
+    except Exception:
+        pass
+    tab = Path("/usr/share/zoneinfo/zone1970.tab")
+    if tab.is_file():
+        tzs = [
+            parts[2].strip()
+            for line in tab.read_text(encoding="utf-8", errors="ignore").splitlines()
+            if line and not line.startswith("#") and len(parts := line.split("\t")) >= 3
+        ]
+        if tzs:
+            return sorted(set(tzs + ["UTC"]))
+    return ["UTC", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Singapore"]
+
+
+def detect_current_tz() -> str:
+    localtime = Path("/etc/localtime")
+    if localtime.is_symlink():
+        target = str(localtime.resolve())
+        marker = "/usr/share/zoneinfo/"
+        if marker in target:
+            return target.split(marker, 1)[1]
+    return "UTC"
+
+
+class BlizzOOBE(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="blizzos.oobe")
+        self.osk_proc = None
+        self.timezones = load_timezones()
+
+    def _on_osk_toggled(self, btn):
+        if btn.get_active():
+            if not self.osk_proc or self.osk_proc.poll() is not None:
+                self.osk_proc = subprocess.Popen([
+                    "wvkbd-mobintl", "-L", "320", "-H", "420", "-R", "14",
+                    "--fn", "Sans 20",
+                    "--bg", "12141a", "--fg", "1e222b", "--fg-sp", "262b36",
+                    "--text", "e4e6eb", "--text-sp", "89b4fa",
+                    "--press", "89b4fa", "--press-sp", "a3c5fb",
+                ])
+        else:
+            self._stop_osk()
+
+    def _stop_osk(self):
+        if self.osk_proc and self.osk_proc.poll() is None:
+            self.osk_proc.terminate()
+            self.osk_proc = None
+
+    def do_activate(self):
+        settings = Gtk.Settings.get_default()
+        if settings:
+            settings.set_property("gtk-application-prefer-dark-theme", True)
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        win = Gtk.ApplicationWindow(application=self, title="BlizzOS Setup")
+        win.set_default_size(1280, 800)
+        if not DEMO:
+            win.fullscreen()
+        win.connect("close-request", lambda *_: (self._stop_osk(), False)[1])
+        self.win = win
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        root.set_margin_top(22)
+        root.set_margin_bottom(22)
+        root.set_margin_start(28)
+        root.set_margin_end(28)
+        win.set_child(root)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        top.set_halign(Gtk.Align.END)
+        osk_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        osk_icon = Gtk.Image.new_from_icon_name("input-keyboard-symbolic")
+        osk_icon.set_pixel_size(20)
+        osk_box.append(osk_icon)
+        osk_box.append(Gtk.Label(label="Keyboard"))
+        self.osk_btn = Gtk.ToggleButton()
+        self.osk_btn.set_child(osk_box)
+        self.osk_btn.add_css_class("osk")
+        self.osk_btn.connect("toggled", self._on_osk_toggled)
+        top.append(self.osk_btn)
+        root.append(top)
+
+        center = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=30, vexpand=True, hexpand=True)
+        center.set_halign(Gtk.Align.CENTER)
+        center.set_valign(Gtk.Align.START)
+        center.set_margin_top(12)
+        root.append(center)
+
+        brand_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        brand_box.set_halign(Gtk.Align.CENTER)
+        brand_box.set_valign(Gtk.Align.START)
+
+        lp = find_logo_path()
+        align_brand = None
+        if lp:
+            left_lbl = Gtk.Label(label="Blizz")
+            left_lbl.add_css_class("brand-title")
+            left_lbl.set_valign(Gtk.Align.START)
+            left_lbl.set_yalign(0.0)
+
+            logo = ScaledLogo(lp)
+            logo.set_valign(Gtk.Align.START)
+
+            right_lbl = Gtk.Label(label="S")
+            right_lbl.add_css_class("brand-title")
+            right_lbl.set_valign(Gtk.Align.START)
+            right_lbl.set_yalign(0.0)
+
+            brand_box.append(left_lbl)
+            brand_box.append(logo)
+            brand_box.append(right_lbl)
+
+            def align_brand():
+                ink, _ = right_lbl.get_layout().get_pixel_extents()
+                if ink.height > 0:
+                    _, y_off = right_lbl.get_layout_offsets()
+                    logo.set_target_height(ink.height)
+                    logo.set_margin_top(max(y_off + ink.y, 0))
+                return False
+
+            right_lbl.connect("map", lambda *_: GLib.idle_add(align_brand))
+        else:
+            brand_lbl = Gtk.Label(label="BlizzOS")
+            brand_lbl.add_css_class("brand-title")
+            brand_box.append(brand_lbl)
+        center.append(brand_box)
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        card.add_css_class("oobe-card")
+        card.set_size_request(580, -1)
+        center.append(card)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        self.stack.set_vhomogeneous(False)
+        card.append(self.stack)
+
+        self._build_account_page()
+        self._build_system_page()
+        self._build_done_page()
+
+        self.err_lbl = Gtk.Label(label="", xalign=0, wrap=True)
+        self.err_lbl.add_css_class("err")
+        card.append(self.err_lbl)
+
+        win.present()
+        if align_brand:
+            GLib.idle_add(align_brand)
+
+    def _lbl(self, text, css="field-label"):
+        l = Gtk.Label(label=text, xalign=0)
+        l.add_css_class(css)
+        return l
+
+    def _build_account_page(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(self._lbl("Step 1 of 2", "step-label"))
+        box.append(self._lbl("Create account", "title"))
+
+        self.user_entry = Gtk.Entry(placeholder_text="username")
+        self.pw1_entry = Gtk.PasswordEntry(placeholder_text="Password", show_peek_icon=True)
+        self.pw2_entry = Gtk.PasswordEntry(placeholder_text="Confirm password", show_peek_icon=True)
+
+        box.append(self._lbl("Username"))
+        box.append(self.user_entry)
+        box.append(self._lbl("Password"))
+        box.append(self.pw1_entry)
+        box.append(self.pw2_entry)
+
+        nav = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, halign=Gtk.Align.END)
+        nav.set_margin_top(10)
+        nxt = Gtk.Button(label="Continue")
+        nxt.add_css_class("primary")
+        nxt.connect("clicked", self._go_system)
+        nav.append(nxt)
+        box.append(nav)
+        self.stack.add_named(box, "account")
+
+    def _build_system_page(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(self._lbl("Step 2 of 2", "step-label"))
+        box.append(self._lbl("System", "title"))
+
+        self.host_entry = Gtk.Entry(text="blizzos", placeholder_text="blizzos")
+        box.append(self._lbl("Hostname"))
+        box.append(self.host_entry)
+
+        self.tz_dd = Gtk.DropDown.new_from_strings(self.timezones)
+        self.tz_dd.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
+        self.tz_dd.set_enable_search(True)
+        cur_tz = detect_current_tz()
+        if cur_tz in self.timezones:
+            self.tz_dd.set_selected(self.timezones.index(cur_tz))
+        elif "UTC" in self.timezones:
+            self.tz_dd.set_selected(self.timezones.index("UTC"))
+
+        box.append(self._lbl("Timezone"))
+        box.append(self.tz_dd)
+
+        arow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        arow.set_margin_top(8)
+        albl = Gtk.Label(label="Log in automatically", xalign=0, hexpand=True)
+        albl.add_css_class("field-label")
+        arow.append(albl)
+        self.autologin_sw = Gtk.Switch(active=False)
+        self.autologin_sw.set_valign(Gtk.Align.CENTER)
+        arow.append(self.autologin_sw)
+        box.append(arow)
+
+        nav = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        nav.set_margin_top(10)
+        self.back_btn = Gtk.Button(label="Back")
+        self.back_btn.add_css_class("subtle")
+        self.back_btn.connect("clicked", lambda *_: (self.err_lbl.set_text(""), self.stack.set_visible_child_name("account")))
+        self.fin_btn = Gtk.Button(label="Finish")
+        self.fin_btn.add_css_class("primary")
+        self.fin_btn.connect("clicked", self._finish)
+        nav.append(self.back_btn)
+        nav.append(Gtk.Box(hexpand=True))
+        nav.append(self.fin_btn)
+        box.append(nav)
+        self.stack.add_named(box, "system")
+
+    def _build_done_page(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(self._lbl("All set", "title"))
+        self.summary_lbl = Gtk.Label(label="", xalign=0, wrap=True)
+        self.summary_lbl.add_css_class("muted")
+        action = Gtk.Button(label="Close" if DEMO else "Reboot", halign=Gtk.Align.END)
+        action.add_css_class("primary")
+        action.set_margin_top(10)
+        action.connect("clicked", self._on_done_action)
+        box.append(self.summary_lbl)
+        box.append(action)
+        self.stack.add_named(box, "done")
+
+    def _go_system(self, *_):
+        u = self.user_entry.get_text().strip()
+        p1 = self.pw1_entry.get_text()
+        p2 = self.pw2_entry.get_text()
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", u):
+            self.err_lbl.set_text("Use lowercase letters, numbers, hyphens, or underscores.")
+            return
+        if not p1:
+            self.err_lbl.set_text("Enter a password.")
+            return
+        if p1 != p2:
+            self.err_lbl.set_text("Passwords do not match.")
+            return
+        self.err_lbl.set_text("")
+        self.stack.set_visible_child_name("system")
+
+    def _finish(self, *_):
+        host = self.host_entry.get_text().strip()
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", host):
+            self.err_lbl.set_text("Hostname can only use letters, numbers, and hyphens.")
+            return
+        self.err_lbl.set_text("")
+
+        user = self.user_entry.get_text().strip()
+        tz_item = self.tz_dd.get_selected_item()
+        tz = tz_item.get_string() if tz_item else "UTC"
+        autologin = self.autologin_sw.get_active()
+        summary = f"Account: {user}\nHostname: {host}\nTimezone: {tz}\nAuto-login: {'On' if autologin else 'Off'}"
+
+        if DEMO:
+            self.summary_lbl.set_text(summary)
+            self.stack.set_visible_child_name("done")
+            return
+
+        payload = json.dumps({
+            "username": user,
+            "password": self.pw1_entry.get_text(),
+            "hostname": host,
+            "timezone": tz,
+            "autologin": autologin,
+        })
+        self.fin_btn.set_sensitive(False)
+        self.back_btn.set_sensitive(False)
+        self.fin_btn.set_label("Applying...")
+
+        def work():
+            r = subprocess.run(
+                ["sudo", "-n", "/usr/lib/blizzos/oobe-apply"],
+                input=payload,
+                text=True,
+                capture_output=True,
+            )
+            GLib.idle_add(self._on_apply_done, r.returncode, (r.stderr or r.stdout).strip(), summary)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_apply_done(self, rc, output, summary):
+        self.fin_btn.set_sensitive(True)
+        self.back_btn.set_sensitive(True)
+        self.fin_btn.set_label("Finish")
+        if rc != 0:
+            self.err_lbl.set_text(output or "Setup failed.")
+            return
+        self._stop_osk()
+        self.osk_btn.set_active(False)
+        self.summary_lbl.set_text(summary)
+        self.stack.set_visible_child_name("done")
+
+    def _on_done_action(self, *_):
+        self._stop_osk()
+        if not DEMO:
+            subprocess.Popen(["sudo", "-n", "/usr/lib/blizzos/oobe-apply", "--reboot"])
+        self.win.close()
+
+
+if __name__ == "__main__":
+    BlizzOOBE().run([sys.argv[0], *GTK_ARGS])

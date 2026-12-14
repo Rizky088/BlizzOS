@@ -1,0 +1,7 @@
+#!/usr/bin/bash
+/usr/bin/blizzos-oobe || true
+if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  hyprctl dispatch exit || true
+elif command -v swaymsg >/dev/null 2>&1 && [[ -n "${SWAYSOCK:-}" ]]; then
+  swaymsg exit || true
+fi

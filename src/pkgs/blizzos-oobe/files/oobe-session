@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+set -euo pipefail
+export XDG_SESSION_TYPE=wayland
+export GTK_THEME=Adwaita:dark
+export WLR_LIBINPUT_NO_DEVICES=1
+
+if command -v start-hyprland >/dev/null 2>&1; then
+  exec start-hyprland -- -c /usr/share/blizzos/oobe-hyprland.lua
+elif command -v Hyprland >/dev/null 2>&1; then
+  exec Hyprland -c /usr/share/blizzos/oobe-hyprland.lua
+elif command -v sway >/dev/null 2>&1; then
+  exec sway -c /usr/share/blizzos/oobe-sway.conf
+else
+  echo "No Wayland compositor found for blizzos-oobe" >&2
+  exit 1
+fi

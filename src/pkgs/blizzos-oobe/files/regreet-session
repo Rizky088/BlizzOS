@@ -1,0 +1,27 @@
+#!/usr/bin/bash
+set -u
+
+WVKBD_PID=""
+if command -v wvkbd-mobintl >/dev/null 2>&1; then
+  wvkbd-mobintl -L 320 -H 420 -R 14 --fn "Sans 20" \
+    --bg 12141a --fg 1e222b --fg-sp 262b36 \
+    --text e4e6eb --text-sp 89b4fa \
+    --press 89b4fa --press-sp a3c5fb &
+  WVKBD_PID=$!
+fi
+
+REGREET_ARGS=(--config /etc/greetd/regreet.toml)
+if ! grep -Eq '^[[:space:]]*theme_name[[:space:]]*=[[:space:]]*"[^"]+"' /etc/greetd/regreet.toml 2>/dev/null; then
+  if [[ -f /etc/greetd/regreet.css ]]; then
+    REGREET_ARGS+=(--style /etc/greetd/regreet.css)
+  fi
+fi
+
+regreet "${REGREET_ARGS[@]}" || true
+
+[[ -n "$WVKBD_PID" ]] && kill "$WVKBD_PID" 2>/dev/null || true
+if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  hyprctl dispatch exit || true
+elif command -v swaymsg >/dev/null 2>&1 && [[ -n "${SWAYSOCK:-}" ]]; then
+  swaymsg exit || true
+fi
