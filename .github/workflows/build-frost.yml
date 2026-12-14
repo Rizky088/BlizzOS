@@ -17,11 +17,11 @@ jobs:
     container:
       image: archlinux:base-devel
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Install build dependencies
         run: pacman -Syu --noconfirm git rust
+
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Build frost x86_64 package
         run: |
@@ -31,7 +31,7 @@ jobs:
 
       - name: Publish to x86_64 repository
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory '*'
           mkdir -p x86_64
           rm -f x86_64/frost-*.pkg.tar.*
           cp src/pkgs/frost/frost-*.pkg.tar.zst x86_64/

@@ -10,7 +10,7 @@ use std::process::{Command, ExitCode, Stdio};
 #[command(
     name = "frost",
     version,
-    after_help = "Examples:\n  frost add kitty wvkbd                 Install from repos and/or AUR\n  frost add --needed -y git             Skip up-to-date packages & prompts\n  frost add ./pkg.pkg.tar.zst           Install a local package file\n  frost local ./pkg.pkg.tar.zst         Explicitly install local package files\n  frost up -y                           Full system + AUR upgrade\n  frost find browser                    Search all repos and AUR\n  frost show mesa                       Show package details\n  frost rm wvkbd                        Remove package and unused deps\n  frost clean                           Remove orphans and clear caches"
+    after_help = "Examples:\n  frost add kitty wvkbd                 Install from repos and/or AUR (prompts if in both)\n  frost add --pacman wvkbd              Install strictly from pacman repositories\n  frost add --aur wvkbd                 Install strictly from the AUR\n  frost add ./pkg.pkg.tar.zst           Install a local package file\n  frost up                              Full system + AUR upgrade\n  frost up --aur                        Upgrade AUR packages only\n  frost up --pacman                     Upgrade pacman repository packages only\n  frost find browser                    Search all repos and AUR\n  frost show mesa                       Show package details\n  frost rm wvkbd                        Remove package and unused deps\n  frost clean                           Remove orphans and clear caches"
 )]
 struct Cli {
     /// Skip confirmation prompts (also accepts --no-confirm and -y)
@@ -32,6 +32,12 @@ enum Commands {
     Add {
         #[arg(required = true)]
         pkgs: Vec<String>,
+        /// Install from pacman repositories only (also accepts --pacman or -r)
+        #[arg(long, alias = "pacman", short = 'r', conflicts_with = "aur")]
+        repo: bool,
+        /// Install from the AUR only (also accepts -a)
+        #[arg(long, short = 'a', conflicts_with = "repo")]
+        aur: bool,
         /// Force reinstall/rebuild even if up to date
         #[arg(long)]
         rebuild: bool,
@@ -45,22 +51,22 @@ enum Commands {
     /// Full system upgrade (repos + AUR)
     #[command(visible_aliases = ["sync", "update", "upgrade", "u"])]
     Up {
-        /// Upgrade repository packages only
-        #[arg(long)]
+        /// Upgrade pacman repository packages only (also accepts --pacman or -r)
+        #[arg(long, alias = "pacman", short = 'r', conflicts_with = "aur")]
         repo: bool,
-        /// Upgrade AUR packages only
-        #[arg(long)]
+        /// Upgrade AUR packages only (also accepts -a)
+        #[arg(long, short = 'a', conflicts_with = "repo")]
         aur: bool,
     },
     /// Search configured repositories and the AUR together
     #[command(visible_aliases = ["search", "s"])]
     Find {
         query: String,
-        /// Search official/custom repos only
-        #[arg(long)]
+        /// Search pacman repositories only (also accepts --pacman or -r)
+        #[arg(long, alias = "pacman", short = 'r', conflicts_with = "aur")]
         repo: bool,
-        /// Search AUR only
-        #[arg(long)]
+        /// Search AUR only (also accepts -a)
+        #[arg(long, short = 'a', conflicts_with = "repo")]
         aur: bool,
     },
     /// Show package details from local DB, sync repos, or AUR
@@ -122,6 +128,21 @@ fn init_alpm() -> Result<Alpm, Box<dyn std::error::Error>> {
     Ok(handle)
 }
 
+fn get_ignored_pkgs() -> HashSet<String> {
+    Command::new("pacman-conf")
+        .arg("IgnorePkg")
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .split_whitespace()
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn is_root() -> bool {
     Command::new("id")
         .arg("-u")
@@ -181,13 +202,21 @@ fn is_satisfied_locally(dep: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn in_sync_repo(handle: &Alpm, dep: &str) -> bool {
+fn find_sync_repo_pkg(handle: &Alpm, dep: &str) -> Option<(String, String)> {
     let base = strip_dep_ver(dep);
     for db in handle.syncdbs() {
-        if db.pkg(base).is_ok() {
-            return true;
+        if let Ok(p) = db.pkg(base) {
+            return Some((db.name().to_string(), p.version().to_string()));
         }
     }
+    None
+}
+
+fn in_sync_repo(handle: &Alpm, dep: &str) -> bool {
+    if find_sync_repo_pkg(handle, dep).is_some() {
+        return true;
+    }
+    let base = strip_dep_ver(dep);
     Command::new("pacman")
         .args(["-Sp", "--noconfirm", base])
         .stdout(Stdio::null())
@@ -219,6 +248,25 @@ fn confirm(prompt: &str) -> bool {
     }
     let ans = input.trim().to_lowercase();
     ans.is_empty() || ans == "y" || ans == "yes"
+}
+
+fn choose_source(pkg: &str, repo_info: &(String, String), aur_pkg: &AurPkg) -> bool {
+    println!("==> '{pkg}' is available in both pacman repos and the AUR:");
+    println!("  [1] {}/{} {} (pacman)", repo_info.0, pkg, repo_info.1);
+    println!("  [2] aur/{} {} (AUR)", aur_pkg.name, aur_pkg.version);
+    loop {
+        print!("Choose source [1/2] (default 1): ");
+        let _ = io::stdout().flush();
+        let mut input = String::new();
+        if io::stdin().read_line(&mut input).is_err() {
+            return false;
+        }
+        match input.trim().to_lowercase().as_str() {
+            "" | "1" | "r" | "repo" | "pacman" => return false,
+            "2" | "a" | "aur" => return true,
+            _ => println!("Please enter 1 (pacman) or 2 (AUR)."),
+        }
+    }
 }
 
 fn aur_cache_root() -> PathBuf {
@@ -535,7 +583,14 @@ fn cmd_show(pkg: &str) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn cmd_add(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -> ExitCode {
+fn cmd_add(
+    pkgs: &[String],
+    noconfirm: bool,
+    needed_flag: bool,
+    rebuild: bool,
+    repo_only: bool,
+    aur_only: bool,
+) -> ExitCode {
     let handle = match init_alpm() {
         Ok(h) => h,
         Err(e) => {
@@ -545,16 +600,52 @@ fn cmd_add(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -
     };
 
     let mut local_pkgs = Vec::new();
-    let mut repo_pkgs = Vec::new();
-    let mut aur_pkgs = Vec::new();
+    let mut non_local = Vec::new();
 
     for pkg in pkgs {
         if is_pkg_archive(pkg) {
             local_pkgs.push(pkg.clone());
-        } else if in_sync_repo(&handle, pkg) {
-            repo_pkgs.push(pkg.as_str());
         } else {
-            aur_pkgs.push(pkg.clone());
+            non_local.push(pkg.clone());
+        }
+    }
+
+    let mut repo_pkgs: Vec<String> = Vec::new();
+    let mut aur_pkgs: Vec<String> = Vec::new();
+
+    if repo_only {
+        repo_pkgs = non_local;
+    } else if aur_only {
+        aur_pkgs = non_local;
+    } else {
+        let aur_matches: HashMap<String, AurPkg> = if !noconfirm && !non_local.is_empty() {
+            let exact_names: Vec<String> = non_local
+                .iter()
+                .map(|p| strip_dep_ver(p).to_string())
+                .collect();
+            aur_info_batch(&exact_names).unwrap_or_default()
+        } else {
+            HashMap::new()
+        };
+
+        for pkg in non_local {
+            let base = strip_dep_ver(&pkg);
+            let repo_exact = find_sync_repo_pkg(&handle, &pkg);
+            let has_repo = repo_exact.is_some() || in_sync_repo(&handle, &pkg);
+
+            if has_repo {
+                if let (Some(rinfo), Some(apkg)) = (repo_exact, aur_matches.get(base)) {
+                    if !noconfirm && choose_source(base, &rinfo, apkg) {
+                        aur_pkgs.push(pkg);
+                    } else {
+                        repo_pkgs.push(pkg);
+                    }
+                } else {
+                    repo_pkgs.push(pkg);
+                }
+            } else {
+                aur_pkgs.push(pkg);
+            }
         }
     }
 
@@ -572,7 +663,9 @@ fn cmd_add(pkgs: &[String], noconfirm: bool, needed_flag: bool, rebuild: bool) -
         if noconfirm {
             args.push("--noconfirm");
         }
-        args.extend(repo_pkgs);
+        for p in &repo_pkgs {
+            args.push(p.as_str());
+        }
         if !run_pacman(&args) {
             return ExitCode::FAILURE;
         }
@@ -610,6 +703,7 @@ fn cmd_up(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
             }
         };
 
+        let ignored = get_ignored_pkgs();
         let foreign = get_foreign_pkgs(&handle);
         if foreign.is_empty() {
             println!("==> No AUR packages installed.");
@@ -629,8 +723,12 @@ fn cmd_up(noconfirm: bool, repo_only: bool, aur_only: bool) -> ExitCode {
         for (name, local_ver) in &foreign {
             if let Some(remote) = aur_map.get(name) {
                 if vercmp_lt(local_ver, &remote.version) {
-                    println!("    {}: {} -> {}", name, local_ver, remote.version);
-                    outdated.push(name.clone());
+                    if ignored.contains(name) {
+                        println!("    {name}: ignoring update ({local_ver} -> {}) [IgnorePkg]", remote.version);
+                    } else {
+                        println!("    {name}: {local_ver} -> {}", remote.version);
+                        outdated.push(name.clone());
+                    }
                 }
             }
         }
@@ -699,7 +797,12 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Add { pkgs, rebuild } => cmd_add(&pkgs, cli.noconfirm, cli.needed, rebuild),
+        Commands::Add {
+            pkgs,
+            repo,
+            aur,
+            rebuild,
+        } => cmd_add(&pkgs, cli.noconfirm, cli.needed, rebuild, repo, aur),
         Commands::Rm { pkgs } => {
             let mut args = vec!["-Rns"];
             if cli.noconfirm {
