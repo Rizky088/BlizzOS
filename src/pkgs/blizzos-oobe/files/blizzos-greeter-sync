@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REGREET_TOML = Path("/etc/greetd/regreet.toml")
+REGREET_TOML = Path("/etc/greetd/blizzos-regreet.toml")
 
 
 def gget(key: str) -> str:

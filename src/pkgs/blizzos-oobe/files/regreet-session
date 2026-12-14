@@ -10,10 +10,10 @@ if command -v wvkbd-mobintl >/dev/null 2>&1; then
   WVKBD_PID=$!
 fi
 
-REGREET_ARGS=(--config /etc/greetd/regreet.toml)
-if ! grep -Eq '^[[:space:]]*theme_name[[:space:]]*=[[:space:]]*"[^"]+"' /etc/greetd/regreet.toml 2>/dev/null; then
-  if [[ -f /etc/greetd/regreet.css ]]; then
-    REGREET_ARGS+=(--style /etc/greetd/regreet.css)
+REGREET_ARGS=(--config /etc/greetd/blizzos-regreet.toml)
+if ! grep -Eq '^[[:space:]]*theme_name[[:space:]]*=[[:space:]]*"[^"]+"' /etc/greetd/blizzos-regreet.toml 2>/dev/null; then
+  if [[ -f /etc/greetd/blizzos-regreet.css ]]; then
+    REGREET_ARGS+=(--style /etc/greetd/blizzos-regreet.css)
   fi
 fi
 

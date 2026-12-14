@@ -1,6 +1,6 @@
 pkgname=blizzos-oobe
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="BlizzOS graphical first-boot setup (OOBE) and ReGreet theme integration"
 arch=('any')
 license=('MIT')
@@ -9,7 +9,7 @@ optdepends=(
   'hyprland: Wayland compositor for OOBE and ReGreet sessions'
   'sway: Lightweight Wayland compositor fallback for OOBE and ReGreet sessions'
 )
-backup=('etc/greetd/regreet.toml' 'etc/greetd/regreet.css')
+backup=('etc/greetd/blizzos-regreet.toml' 'etc/greetd/blizzos-regreet.css')
 
 package() {
   local f="$startdir/files"
@@ -26,8 +26,8 @@ package() {
 
   install -Dm644 "$f/greetd-hyprland.lua"   "$pkgdir/etc/greetd/hyprland.lua"
   install -Dm644 "$f/greetd-sway.conf"      "$pkgdir/etc/greetd/sway.conf"
-  install -Dm644 "$f/regreet.toml"          "$pkgdir/etc/greetd/regreet.toml"
-  install -Dm644 "$f/regreet.css"           "$pkgdir/etc/greetd/regreet.css"
+  install -Dm644 "$f/regreet.toml"          "$pkgdir/etc/greetd/blizzos-regreet.toml"
+  install -Dm644 "$f/regreet.css"           "$pkgdir/etc/greetd/blizzos-regreet.css"
 
   install -Dm644 "$f/blizzos-oobe.pam"      "$pkgdir/etc/pam.d/blizzos-oobe"
   install -Dm644 "$f/blizzos-oobe.service"  "$pkgdir/usr/lib/systemd/system/blizzos-oobe.service"
