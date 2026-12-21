@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-21T12:07:50Z",
-  "total_packages": 26,
-  "total_bytes": 2149640042,
+  "generated_at": "2026-12-21T13:58:03Z",
+  "total_packages": 27,
+  "total_bytes": 2150531964,
   "updates_count": 0,
   "packages": [
     {
@@ -185,6 +185,24 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "fastfetch",
+      "version": "2.73.1",
+      "description": "A feature-rich and performance oriented neofetch like system information tool",
+      "file": "fastfetch-2.73.1-aarch64.frost.tar.zst",
+      "sha256": "a2b2d1d5d1621ccbf21f1ad98b308007cc97ce92feb0f66abe6d5ea3cb7160db",
+      "deps": [],
+      "size": 891922,
+      "downloads": 0,
+      "updated_at": "2026-12-21T13:57:48Z",
+      "download_url": "https://repo.blizzos.me/aarch64/fastfetch-2.73.1-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "github",
+      "frost_ship_cmd": "",
+      "upstream_version": "2.73.1",
+      "upstream_url": "https://github.com/fastfetch-cli/fastfetch/releases/tag/2.73.1",
       "has_update": false
     },
     {
