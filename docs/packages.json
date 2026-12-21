@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-21T13:58:03Z",
-  "total_packages": 27,
-  "total_bytes": 2150531964,
+  "generated_at": "2026-12-21T14:10:16Z",
+  "total_packages": 29,
+  "total_bytes": 2161913821,
   "updates_count": 0,
   "packages": [
     {
@@ -113,6 +113,24 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "btop",
+      "version": "1.4.8",
+      "description": "A monitor of system resources, bpytop ported to C++",
+      "file": "btop-1.4.8-aarch64.frost.tar.zst",
+      "sha256": "b409c1936388c83b0f4a74812cec84e260aae86c95f6aa7dcc231a1595399bad",
+      "deps": [],
+      "size": 574947,
+      "downloads": 0,
+      "updated_at": "2026-12-21T14:09:58Z",
+      "download_url": "https://repo.blizzos.me/aarch64/btop-1.4.8-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship btop",
+      "upstream_version": "1.4.8",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/btop/",
       "has_update": false
     },
     {
@@ -347,6 +365,24 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "neovim",
+      "version": "0.13.0",
+      "description": "Fork of Vim aiming to improve user experience, plugins, and GUIs",
+      "file": "neovim-0.13.0-aarch64.frost.tar.zst",
+      "sha256": "f4edf8b86b6106307049f5dedb4db9cbec59167ebf1addd5db2a9f1a7e7011ca",
+      "deps": [],
+      "size": 10806910,
+      "downloads": 0,
+      "updated_at": "2026-12-21T14:10:00Z",
+      "download_url": "https://repo.blizzos.me/aarch64/neovim-0.13.0-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship neovim",
+      "upstream_version": "0.13.0",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/neovim/",
       "has_update": false
     },
     {
