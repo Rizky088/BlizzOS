@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-21T14:29:07Z",
-  "total_packages": 31,
-  "total_bytes": 2166784897,
+  "generated_at": "2026-12-21T14:58:51Z",
+  "total_packages": 33,
+  "total_bytes": 2166784946,
   "updates_count": 0,
   "packages": [
     {
@@ -23,6 +23,27 @@
       "frost_ship_cmd": "frost-ship --aur antigravity",
       "upstream_version": "2.42.0",
       "upstream_url": "https://aur.archlinux.org/packages/antigravity",
+      "has_update": false
+    },
+    {
+      "name": "atkmm",
+      "version": "2.28.5",
+      "description": "C++ bindings for ATK",
+      "file": "atkmm-2.28.5-aarch64.frost.tar.zst",
+      "sha256": "944b4b50cafad1f68f947615367e3de7788847c6b42fde11399e1a6a7d4ea3f7",
+      "deps": [
+        "glibmm",
+        "libsigc++"
+      ],
+      "size": 0,
+      "downloads": 0,
+      "updated_at": "",
+      "download_url": "https://repo.blizzos.me/aarch64/atkmm-2.28.5-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship atkmm",
+      "upstream_version": "2.28.5",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/atkmm/",
       "has_update": false
     },
     {
@@ -131,6 +152,26 @@
       "frost_ship_cmd": "frost-ship btop",
       "upstream_version": "1.4.8",
       "upstream_url": "https://archlinux.org/packages/extra/x86_64/btop/",
+      "has_update": false
+    },
+    {
+      "name": "cairomm",
+      "version": "1.14.6",
+      "description": "C++ bindings for Cairo",
+      "file": "cairomm-1.14.6-aarch64.frost.tar.zst",
+      "sha256": "f60e64453a2b54b131eba2794b34ccc558712862b7719afb2f25015f9c5593d8",
+      "deps": [
+        "libsigc++"
+      ],
+      "size": 0,
+      "downloads": 0,
+      "updated_at": "",
+      "download_url": "https://repo.blizzos.me/aarch64/cairomm-1.14.6-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship cairomm",
+      "upstream_version": "1.14.6",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cairomm/",
       "has_update": false
     },
     {
@@ -578,7 +619,7 @@
       "version": "0.16.0",
       "description": "Highly customizable Wayland bar for Sway and Wlroots based compositors",
       "file": "waybar-0.16.0-aarch64.frost.tar.zst",
-      "sha256": "d84d18eea28ddf023c4924d0a47eac19ea89ec6e023bfc26133ff85ea38083af",
+      "sha256": "2a6b10e14767a2630472baacfcd77755557041292e910501a88637584c92b126",
       "deps": [
         "atkmm",
         "cairomm",
@@ -608,9 +649,9 @@
         "spdlog",
         "upower"
       ],
-      "size": 1362637,
+      "size": 1362686,
       "downloads": 0,
-      "updated_at": "2026-12-21T14:28:51Z",
+      "updated_at": "2026-12-21T14:58:33Z",
       "download_url": "https://repo.blizzos.me/aarch64/waybar-0.16.0-aarch64.frost.tar.zst",
       "category": "apps",
       "source_type": "arch",
