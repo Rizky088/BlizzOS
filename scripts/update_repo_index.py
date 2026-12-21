@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
 Fetch live aarch64 release assets + index.toml from Rizky088/BlizzOS,
-check upstream latest versions, write docs/packages.json, and optionally
-write a markdown summary of available updates for GitHub Issues.
+check upstream latest versions in parallel (Arch Official + AUR + GitHub Releases),
+write docs/packages.json, and optionally write a markdown summary for GitHub Issues.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import os
 import re
 import tomllib
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,62 +26,115 @@ REPO = os.environ.get("BLIZZOS_REPO", "Rizky088/BlizzOS")
 TAG = os.environ.get("BLIZZOS_TAG", "aarch64")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 
+INTERNAL_PREFIXES = (
+    "blizzos-", "sheng-", "droidloom-", "libcamera-sheng", "libssc",
+    "libva-v4l2-iris", "linux-blizzos", "xiaomi-sheng-", "vela-npu",
+)
+INTERNAL_EXACT = {"glacier", "zero", "braun", "greetd"}
+
 
 def http_get(url: str, accept: str | None = None) -> bytes:
-    headers = {"User-Agent": "blizzos-repo-updater/1.0"}
+    headers = {"User-Agent": "blizzos-repo-updater/2.0"}
     if accept:
         headers["Accept"] = accept
     if TOKEN and "api.github.com" in url:
         headers["Authorization"] = f"Bearer {TOKEN}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=15) as resp:
         return resp.read()
 
 
 def norm_ver(v: str) -> str:
     v = v.strip().lstrip("vV")
-    # Strip Arch pkgrel (-1, -2) if present
+    if ":" in v:
+        v = v.split(":", 1)[1]
     v = re.sub(r"-\d+$", "", v)
     return v
 
 
 def ver_tuple(v: str) -> tuple:
     parts = re.findall(r"\d+|[a-zA-Z]+", norm_ver(v))
-    out = []
-    for p in parts:
-        out.append((0, int(p)) if p.isdigit() else (1, p.lower()))
-    return tuple(out)
+    return tuple((0, int(p)) if p.isdigit() else (1, p.lower()) for p in parts)
 
 
-def check_upstream(spec: dict) -> tuple[str | None, str | None]:
-    kind = spec.get("type")
+def check_arch_official(pkg: str) -> tuple[str | None, str | None]:
     try:
-        if kind == "github_release":
-            repo = spec["repo"]
-            raw = http_get(f"https://api.github.com/repos/{repo}/releases/latest", "application/vnd.github+json")
-            data = json.loads(raw)
-            tag = data.get("tag_name")
-            html_url = data.get("html_url") or f"https://github.com/{repo}/releases"
-            return (norm_ver(tag) if tag else None), html_url
-        if kind == "aur":
-            pkg = spec["pkg"]
-            raw = http_get(f"https://aur.archlinux.org/rpc/v5/info?arg[]={pkg}")
-            data = json.loads(raw)
-            res = data.get("results") or []
-            if res:
-                return norm_ver(res[0].get("Version", "")), f"https://aur.archlinux.org/packages/{pkg}"
-    except Exception as e:
-        print(f"  [warn] upstream check failed for {spec}: {e}")
+        q = urllib.parse.quote(pkg)
+        raw = http_get(f"https://archlinux.org/packages/search/json/?name={q}")
+        data = json.loads(raw)
+        res = data.get("results") or []
+        if res:
+            r = res[0]
+            ver = norm_ver(r.get("pkgver", ""))
+            repo = r.get("repo", "extra")
+            arch = r.get("arch", "x86_64")
+            return (ver or None), f"https://archlinux.org/packages/{repo}/{arch}/{pkg}/"
+    except Exception:
+        pass
     return None, None
+
+
+def check_aur(pkg: str) -> tuple[str | None, str | None]:
+    try:
+        q = urllib.parse.quote(pkg)
+        raw = http_get(f"https://aur.archlinux.org/rpc/v5/info?arg[]={q}")
+        data = json.loads(raw)
+        res = data.get("results") or []
+        if res:
+            ver = norm_ver(res[0].get("Version", ""))
+            return (ver or None), f"https://aur.archlinux.org/packages/{pkg}"
+    except Exception:
+        pass
+    return None, None
+
+
+def check_upstream(name: str, spec: dict | None) -> tuple[str | None, str | None, str]:
+    """Returns (upstream_version, upstream_url, source_type)."""
+    if spec:
+        kind = spec.get("type")
+        try:
+            if kind == "github_release":
+                repo = spec["repo"]
+                raw = http_get(
+                    f"https://api.github.com/repos/{repo}/releases/latest",
+                    "application/vnd.github+json",
+                )
+                data = json.loads(raw)
+                tag = data.get("tag_name")
+                html_url = data.get("html_url") or f"https://github.com/{repo}/releases"
+                return (norm_ver(tag) if tag else None), html_url, "github"
+            if kind == "aur":
+                ver, url = check_aur(spec["pkg"])
+                return ver, url, "aur"
+            if kind == "arch":
+                ver, url = check_arch_official(spec["pkg"])
+                return ver, url, "arch"
+        except Exception as e:
+            print(f"  [warn] upstream check failed for {name}: {e}")
+        return None, None, kind or "core"
+
+    # Skip BlizzOS internal / hardware packages
+    low = name.lower()
+    if low in INTERNAL_EXACT or low.startswith(INTERNAL_PREFIXES):
+        return None, None, "core"
+
+    # Auto-detect: try Arch Official first, then AUR
+    ver, url = check_arch_official(name)
+    if ver:
+        return ver, url, "arch"
+    ver, url = check_aur(name)
+    if ver:
+        return ver, url, "aur"
+    return None, None, "core"
 
 
 def categorize(name: str, desc: str) -> str:
     n = name.lower()
-    if n.endswith("-bin") or any(k in n for k in ("steam", "fastfetch", "nautilus")):
-        return "apps"
     if any(k in n for k in ("sheng", "braun", "libcamera", "libssc", "libva", "linux-blizzos", "vela")):
         return "hardware"
-    return "system"
+    if n.startswith(("blizzos-", "droidloom-")) or n in ("glacier", "zero", "greetd", "gnome-keyring-bin", "quickshell-bin"):
+        return "system"
+    return "apps"
 
 
 def main() -> None:
@@ -96,31 +151,24 @@ def main() -> None:
     parsed = tomllib.loads(index_raw)
     upstream_cfg = json.loads(UPSTREAM_MAP.read_text(encoding="utf-8")) if UPSTREAM_MAP.is_file() else {}
 
-    packages = []
-    updates = []
+    raw_pkgs = parsed.get("packages", [])
 
-    for pkg in parsed.get("packages", []):
+    def process_pkg(pkg: dict) -> dict:
         name = pkg["name"]
         version = str(pkg.get("version", ""))
         fname = pkg.get("file", "")
         asset = assets_by_name.get(fname, {})
 
-        upstream_ver = None
-        upstream_url = None
-        has_update = False
+        upstream_ver, upstream_url, source_type = check_upstream(name, upstream_cfg.get(name))
+        has_update = bool(upstream_ver and ver_tuple(upstream_ver) > ver_tuple(version))
 
-        if name in upstream_cfg:
-            upstream_ver, upstream_url = check_upstream(upstream_cfg[name])
-            if upstream_ver and ver_tuple(upstream_ver) > ver_tuple(version):
-                has_update = True
-                updates.append({
-                    "name": name,
-                    "current": version,
-                    "upstream": upstream_ver,
-                    "url": upstream_url or "",
-                })
+        ship_cmd = ""
+        if source_type == "arch":
+            ship_cmd = f"frost-ship {name}"
+        elif source_type == "aur":
+            ship_cmd = f"frost-ship --aur {name}"
 
-        packages.append({
+        return {
             "name": name,
             "version": version,
             "description": pkg.get("description", ""),
@@ -132,12 +180,28 @@ def main() -> None:
             "updated_at": asset.get("updated_at", ""),
             "download_url": f"https://repo.blizzos.me/{TAG}/{fname}",
             "category": categorize(name, pkg.get("description", "")),
+            "source_type": source_type,
+            "frost_ship_cmd": ship_cmd,
             "upstream_version": upstream_ver,
             "upstream_url": upstream_url,
             "has_update": has_update,
-        })
+        }
 
-    packages.sort(key=lambda p: p["name"].lower())
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        packages = list(ex.map(process_pkg, raw_pkgs))
+
+    packages.sort(key=lambda p: (not p["has_update"], p["name"].lower()))
+    updates = [
+        {
+            "name": p["name"],
+            "current": p["version"],
+            "upstream": p["upstream_version"],
+            "url": p["upstream_url"] or "",
+            "cmd": p["frost_ship_cmd"] or f"frost build ~/blizzos/recipes/{p['name']}/recipe.toml",
+        }
+        for p in packages
+        if p["has_update"]
+    ]
 
     out = {
         "repo": REPO,
@@ -157,13 +221,12 @@ def main() -> None:
     if updates:
         lines = [
             f"Upstream updates detected for **{len(updates)}** BlizzOS package(s) (`{TAG}`):\n",
-            "| Package | Current | Upstream | Release |",
-            "|---|---|---|---|",
+            "| Package | Current | Upstream | Update Command | Release |",
+            "|---|---|---|---|---|",
         ]
         for u in updates:
-            link = f"[Release]({u['url']})" if u["url"] else "-"
-            lines.append(f"| `{u['name']}` | `{u['current']}` | **`{u['upstream']}`** | {link} |")
-        lines.append("\nRebuild on your VM with `frost build`, run `frost repo-index`, and `gh release upload aarch64 ~/blizzos/repo/* -R Rizky088/BlizzOS --clobber`.")
+            link = f"[Upstream]({u['url']})" if u["url"] else "-"
+            lines.append(f"| `{u['name']}` | `{u['current']}` | **`{u['upstream']}`** | `{u['cmd']}` | {link} |")
         UPDATES_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
     elif UPDATES_MD.exists():
         UPDATES_MD.unlink()

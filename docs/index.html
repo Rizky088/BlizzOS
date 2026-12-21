@@ -3,365 +3,578 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BlizzOS Package Repository — repo.blizzos.me</title>
+  <title>BlizzOS Package Repo — repo.blizzos.me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070b16;
-      --surface: #0f172a;
-      --surface-2: #16213a;
-      --border: #223254;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --warn: #f59e0b;
-      --warn-soft: rgba(245, 158, 11, 0.16);
-      --ok: #22c55e;
-      --ok-soft: rgba(34, 197, 94, 0.14);
-      --radius: 14px;
+      --ink: #14213d;
+      --bg: #e8f6ff;
+      --dot: #bfe6ff;
+      --card: #ffffff;
+      --ice: #cceeff;
+      --sky: #38b6ff;
+      --sky-dark: #1589d6;
+      --sun: #ffd23f;
+      --mint: #38d996;
+      --mint-soft: #d6fbe9;
+      --coral: #ff5d73;
+      --coral-soft: #ffe0e5;
+      --lavender: #e9dfff;
+      --code-bg: #151926;
+      --code-fg: #e6f2ff;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, sans-serif;
-      background: radial-gradient(900px 420px at 15% -10%, rgba(56,189,248,0.14), transparent 60%),
-                  radial-gradient(700px 380px at 90% 0%, rgba(99,102,241,0.12), transparent 55%),
-                  var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 2px, transparent 2px);
+      background-size: 26px 26px;
       min-height: 100vh;
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 64px; }
+    h1, h2, h3, .font-cartoon {
+      font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+      letter-spacing: 0.01em;
+    }
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    .card {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+      background: var(--card);
+      color: var(--ink);
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+    .btn-sky { background: var(--sky); color: #fff; }
+    .btn-sun { background: var(--sun); color: var(--ink); }
+    .btn-mint { background: var(--mint); color: var(--ink); }
+    .btn-coral { background: var(--coral); color: #fff; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 11px; border-width: 2.5px; box-shadow: 2.5px 2.5px 0 var(--ink); }
 
-    /* Header */
     .hero {
-      background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(22,33,58,0.88));
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 26px 28px;
-      margin-bottom: 20px;
+      padding: 24px;
+      background: linear-gradient(135deg, #ffffff 0%, #d9f3ff 100%);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
+      gap: 20px;
+      margin-bottom: 22px;
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .logo {
-      width: 48px; height: 48px; border-radius: 14px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #06101f;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo-box {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      background: var(--code-bg);
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
     }
-    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-    .sub { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
-    .repo-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 12px; font-family: ui-monospace, monospace; font-size: 13px;
-    }
-    .btn {
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .btn:hover { border-color: var(--accent); color: #fff; }
-    .btn-primary { background: var(--accent); color: #051324; border-color: var(--accent); }
-    .btn-primary:hover { filter: brightness(1.08); color: #051324; }
+    .hero h1 { margin: 0 0 4px; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+    .hero p { margin: 0; font-size: 14px; font-weight: 700; opacity: 0.85; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
 
-    /* Stats */
-    .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px; margin-bottom: 20px;
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
     }
     .stat {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 14px 16px;
+      padding: 16px 18px;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--ink);
     }
-    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .stat-val { font-size: 22px; font-weight: 700; margin-top: 2px; }
-    .stat-val.warn { color: var(--warn); }
-    .stat-val.ok { color: var(--ok); }
+    .stat-label { font-size: 12px; font-weight: 800; text-transform: uppercase; opacity: 0.75; }
+    .stat-val { font-family: 'Fredoka', sans-serif; font-size: 28px; font-weight: 700; margin-top: 2px; }
 
-    /* Controls */
-    .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      margin-bottom: 18px;
-    }
-    .search-box {
-      flex: 1 1 260px; position: relative;
-    }
-    .search-box input {
-      width: 100%; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 11px;
-      padding: 11px 38px 11px 14px; font-size: 14px; outline: none;
-    }
-    .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    .kbd {
-      position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
-      font-size: 12px; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 5px; padding: 1px 6px; font-family: ui-monospace, monospace;
-    }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill {
-      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .pill.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-    .pill.warn.active { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
-    select {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none; cursor: pointer;
-    }
-
-    /* Package Grid */
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    .toolbar {
+      padding: 18px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-direction: column;
       gap: 14px;
     }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 18px;
-      display: flex; flex-direction: column; gap: 10px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
     }
-    .card:hover { border-color: #365285; transform: translateY(-1px); }
-    .card.has-update { border-color: rgba(245, 158, 11, 0.55); }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .pkg-name { font-size: 16px; font-weight: 700; word-break: break-word; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .badge {
-      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
-      font-family: ui-monospace, monospace;
+    .search-input {
+      flex: 1 1 260px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 12px 16px;
+      border-radius: 15px;
+      border: 3px solid var(--ink);
+      background: #f5fbff;
+      color: var(--ink);
+      outline: none;
+      box-shadow: 3px 3px 0 var(--ink);
     }
-    .badge-ver { background: var(--accent-soft); color: var(--accent); border-color: rgba(56,189,248,0.35); }
-    .badge-upd {
-      background: var(--warn-soft); color: var(--warn); border-color: rgba(245,158,11,0.45);
-      text-decoration: none;
+    .search-input:focus { background: #fff; }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
     }
-    .badge-upd:hover { text-decoration: underline; }
-    .desc { font-size: 13px; color: var(--muted); margin: 0; flex: 1; }
-    .meta {
-      display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted);
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      background: #fff;
+      cursor: pointer;
+      box-shadow: 2.5px 2.5px 0 var(--ink);
+      transition: transform 0.1s ease;
     }
-    .cmd-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
-      padding: 7px 10px; font-family: ui-monospace, monospace; font-size: 12px;
-    }
-    .cmd-bar code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .card-actions .btn { font-size: 12px; padding: 5px 10px; }
+    .pill:hover { transform: translate(-1px, -1px); }
+    .pill.active { background: var(--sky); color: #fff; }
+    .pill.active-warn { background: var(--coral); color: #fff; }
+    .pill.active-ok { background: var(--mint); color: var(--ink); }
 
-    .empty {
-      grid-column: 1 / -1; text-align: center; padding: 48px 16px;
-      color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+    .pkg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
     }
-    footer { margin-top: 32px; text-align: center; font-size: 13px; color: var(--muted); }
+    .pkg-card {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.12s ease;
+    }
+    .pkg-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+    .pkg-card.has-update { background: #fff9eb; }
+    .pkg-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pkg-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+    .b-ver { background: var(--ice); }
+    .b-ok { background: var(--mint-soft); color: #0a6840; }
+    .b-upd { background: var(--sun); color: var(--ink); }
+    .b-src { background: var(--lavender); }
+    .b-core { background: #eef2f7; }
+
+    .pkg-desc {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      opacity: 0.85;
+      flex: 1;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.75;
+    }
+    .cmd-box {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .cmd-box code { white-space: nowrap; }
+    .pkg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--sun);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 10px 16px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .live-status {
+      font-size: 12.5px;
+      font-weight: 800;
+      opacity: 0.8;
+    }
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0.75;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header class="hero">
+    <!-- Hero -->
+    <header class="card hero">
       <div class="brand">
-        <div class="logo">❄</div>
+        <div class="logo-box" title="BlizzOS Frosty Mascot">
+          <svg viewBox="0 0 80 80" width="58" height="58" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="frostGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8be9ff"/>
+                <stop offset="100%" stop-color="#29a8ff"/>
+              </linearGradient>
+            </defs>
+            <!-- Snowball head -->
+            <ellipse cx="40" cy="31" rx="22" ry="19" fill="url(#frostGrad)" stroke="#14213d" stroke-width="3.5"/>
+            <!-- Frosty brim / scarf -->
+            <rect x="13" y="42" width="54" height="10" rx="5" fill="#d9f7ff" stroke="#14213d" stroke-width="3.5"/>
+            <!-- Cute body -->
+            <path d="M 22 52 C 20 65, 28 70, 40 70 C 52 70, 60 65, 58 52 Z" fill="url(#frostGrad)" stroke="#14213d" stroke-width="3.5"/>
+            <!-- Cute eyes -->
+            <circle cx="32" cy="29" r="4" fill="#14213d"/>
+            <circle cx="48" cy="29" r="4" fill="#14213d"/>
+            <circle cx="33.3" cy="27.7" r="1.4" fill="#ffffff"/>
+            <circle cx="49.3" cy="27.7" r="1.4" fill="#ffffff"/>
+            <!-- Happy smile -->
+            <path d="M 36 35 Q 40 39 44 35" fill="none" stroke="#14213d" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- Sparkle -->
+            <path d="M 66 10 L 68 15 L 73 17 L 68 19 L 66 24 L 64 19 L 59 17 L 64 15 Z" fill="#ffd23f" stroke="#14213d" stroke-width="1.8"/>
+          </svg>
+        </div>
         <div>
-          <h1>BlizzOS Package Repository</h1>
-          <p class="sub">Official <code>aarch64</code> Frost 0.2.0 packages for Xiaomi Pad 6S Pro (<code>sheng</code>)</p>
+          <h1>BlizzOS Package Repo</h1>
+          <p>Snapdragon 8 Gen 2 (ARMv8.2-A) · <span class="mono">https://repo.blizzos.me/aarch64</span></p>
         </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-        <div class="repo-pill">
-          <span>https://repo.blizzos.me/aarch64</span>
-          <button class="btn" style="padding:3px 8px; font-size:12px;" onclick="copyText('https://repo.blizzos.me/aarch64', this)">Copy</button>
-        </div>
-        <a class="btn" href="https://github.com/Rizky088/BlizzOS/issues" target="_blank" rel="noopener">Update Alerts</a>
-        <a class="btn" href="https://github.com/Rizky088/BlizzOS/releases/tag/aarch64" target="_blank" rel="noopener">Releases</a>
+      <div class="nav-links">
+        <a href="https://blizzos.me" class="btn btn-sun">Home</a>
+        <a href="https://blizzos.me/guide.html" class="btn btn-mint">Frost Guide</a>
+        <a href="https://github.com/Rizky088/BlizzOS" target="_blank" class="btn btn-sky">GitHub</a>
       </div>
     </header>
 
-    <section class="stats">
-      <div class="stat">
-        <div class="stat-label">Packages</div>
-        <div class="stat-val" id="statCount">—</div>
+    <!-- Stats -->
+    <section class="stats-grid">
+      <div class="stat" style="background:#d9f3ff;">
+        <div class="stat-label">Total Packages</div>
+        <div class="stat-val" id="statTotal">—</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Updates Available</div>
+      <div class="stat" style="background:#d6fbe9;">
+        <div class="stat-label">Up To Date</div>
+        <div class="stat-val" id="statOk">—</div>
+      </div>
+      <div class="stat" style="background:#fff0b8;">
+        <div class="stat-label">Needs Update</div>
         <div class="stat-val" id="statUpdates">—</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Total Repo Size</div>
+      <div class="stat" style="background:#e9dfff;">
+        <div class="stat-label">Repo Size</div>
         <div class="stat-val" id="statSize">—</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Last Checked</div>
-        <div class="stat-val" style="font-size:15px; margin-top:7px;" id="statUpdated">—</div>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="card toolbar">
+      <div class="search-row">
+        <input id="searchInput" class="search-input" type="search" placeholder="Search packages by name, description, or source (Arch/AUR)..." />
+        <button id="liveCheckBtn" class="btn btn-sun" onclick="checkLiveUpstream()">Check Upstream Live</button>
+      </div>
+      <div class="filter-row">
+        <div class="pills" id="filterPills">
+          <button class="pill active" data-filter="all">All</button>
+          <button class="pill" data-filter="updates">Needs Update</button>
+          <button class="pill" data-filter="uptodate">Up to Date</button>
+          <button class="pill" data-filter="apps">Apps</button>
+          <button class="pill" data-filter="hardware">Hardware</button>
+          <button class="pill" data-filter="system">System</button>
+        </div>
+        <div class="live-status" id="lastSync">Loading repo index...</div>
       </div>
     </section>
 
-    <section class="controls">
-      <div class="search-box">
-        <input id="search" type="search" placeholder="Search packages, descriptions, versions..." autocomplete="off" />
-        <span class="kbd">/</span>
-      </div>
-      <div class="pills" id="filterPills">
-        <button class="pill active" data-filter="all">All</button>
-        <button class="pill warn" data-filter="updates">Updates</button>
-        <button class="pill" data-filter="apps">Apps</button>
-        <button class="pill" data-filter="system">System</button>
-        <button class="pill" data-filter="hardware">Hardware</button>
-      </div>
-      <select id="sortSelect" aria-label="Sort packages">
-        <option value="name">Sort: Name (A–Z)</option>
-        <option value="updates">Sort: Updates First</option>
-        <option value="updated">Sort: Recently Updated</option>
-        <option value="size">Sort: Largest Size</option>
-        <option value="downloads">Sort: Most Downloaded</option>
-      </select>
-    </section>
-
-    <main class="grid" id="grid">
-      <div class="empty">Loading BlizzOS packages...</div>
-    </main>
+    <!-- Package Cards -->
+    <section class="pkg-grid" id="pkgGrid"></section>
 
     <footer>
-      Add <code>url = "https://repo.blizzos.me/aarch64"</code> to <code>/etc/frost/repos.toml</code> · Run <code>sudo frost sync &amp;&amp; sudo frost up</code>
+      BlizzOS · frost 0.2.0 · Auto-synced hourly &amp; on every release via GitHub Actions + Live AUR/Arch Checker
     </footer>
   </div>
 
+  <div class="toast" id="toast">Copied!</div>
+
   <script>
     let allPackages = [];
-    let currentFilter = "all";
+    let activeFilter = "all";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function copyText(text, label) {
+      navigator.clipboard.writeText(text).then(() => showToast(label || "Copied!"));
+    }
 
     function fmtBytes(b) {
       if (!b) return "0 B";
       const u = ["B", "KB", "MB", "GB"];
-      let i = 0, n = b;
-      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-      return `${n.toFixed(i >= 2 ? 1 : 0)} ${u[i]}`;
+      let i = 0;
+      while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+      return b.toFixed(i > 1 ? 1 : 0) + " " + u[i];
     }
 
-    function fmtDate(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      return isNaN(d) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    function normVer(v) {
+      if (!v) return "";
+      v = String(v).trim().replace(/^[vV]/, "");
+      if (v.includes(":")) v = v.split(":")[1];
+      return v.replace(/-\d+$/, "");
     }
 
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function cmpVer(a, b) {
+      const pa = normVer(a).match(/\d+|[a-zA-Z]+/g) || [];
+      const pb = normVer(b).match(/\d+|[a-zA-Z]+/g) || [];
+      const n = Math.max(pa.length, pb.length);
+      for (let i = 0; i < n; i++) {
+        const x = pa[i] || "0", y = pb[i] || "0";
+        const nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
+        if (nx && ny) {
+          const d = parseInt(x, 10) - parseInt(y, 10);
+          if (d !== 0) return d;
+        } else {
+          if (x !== y) return x.localeCompare(y);
+        }
+      }
+      return 0;
     }
 
-    function copyText(text, btn) {
-      navigator.clipboard?.writeText(text).then(() => {
-        const prev = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = prev; }, 1300);
-      });
+    function updateStats() {
+      const total = allPackages.length;
+      const upd = allPackages.filter(p => p.has_update).length;
+      const ok = allPackages.filter(p => p.upstream_version && !p.has_update).length;
+      const bytes = allPackages.reduce((s, p) => s + (p.size || 0), 0);
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statOk").textContent = ok;
+      document.getElementById("statUpdates").textContent = upd;
+      document.getElementById("statSize").textContent = fmtBytes(bytes);
     }
 
     function render() {
-      const q = document.getElementById("search").value.trim().toLowerCase();
-      const sort = document.getElementById("sortSelect").value;
-
-      let list = allPackages.filter(p => {
-        if (currentFilter === "updates" && !p.has_update) return false;
-        if (["apps", "system", "hardware"].includes(currentFilter) && p.category !== currentFilter) return false;
-        if (!q) return true;
-        return (
-          p.name.toLowerCase().includes(q) ||
-          (p.description || "").toLowerCase().includes(q) ||
-          (p.version || "").toLowerCase().includes(q)
-        );
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("pkgGrid");
+      const list = allPackages.filter(p => {
+        if (activeFilter === "updates" && !p.has_update) return false;
+        if (activeFilter === "uptodate" && (!p.upstream_version || p.has_update)) return false;
+        if (["apps", "hardware", "system"].includes(activeFilter) && p.category !== activeFilter) return false;
+        if (q) {
+          const hay = `${p.name} ${p.description} ${p.source_type || ""} ${p.category || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
       });
 
-      list.sort((a, b) => {
-        if (sort === "updates") return (b.has_update - a.has_update) || a.name.localeCompare(b.name);
-        if (sort === "updated") return (b.updated_at || "").localeCompare(a.updated_at || "");
-        if (sort === "size") return (b.size || 0) - (a.size || 0);
-        if (sort === "downloads") return (b.downloads || 0) - (a.downloads || 0);
-        return a.name.localeCompare(b.name);
-      });
-
-      const grid = document.getElementById("grid");
       if (!list.length) {
-        grid.innerHTML = `<div class="empty">No packages match your filter.</div>`;
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;padding:32px;text-align:center;"><h3>No matching packages found!</h3><p>Try a different filter or search term.</p></div>`;
         return;
       }
 
       grid.innerHTML = list.map(p => {
+        const statusBadge = p.has_update
+          ? `<span class="badge b-upd">⬆ UPDATE: ${p.upstream_version}</span>`
+          : p.upstream_version
+            ? `<span class="badge b-ok">✓ UP TO DATE</span>`
+            : `<span class="badge b-core">BlizzOS Core</span>`;
+
+        const srcBadge = p.source_type && p.source_type !== "core"
+          ? `<span class="badge b-src">${p.source_type.toUpperCase()}</span>`
+          : "";
+
         const installCmd = `sudo frost get ${p.name}`;
-        const updBadge = p.has_update
-          ? `<a class="badge badge-upd" href="${esc(p.upstream_url || '#')}" target="_blank" rel="noopener">Update: ${esc(p.upstream_version)} ↗</a>`
-          : (p.upstream_version ? `<span class="badge" style="color:var(--ok);border-color:rgba(34,197,94,0.35);">Up to date</span>` : "");
-        const depsText = (p.deps && p.deps.length) ? `Deps: ${p.deps.join(", ")}` : "Deps: none";
+        const updateBtn = p.has_update && p.frost_ship_cmd
+          ? `<button class="btn btn-sm btn-coral" onclick="copyText('${p.frost_ship_cmd}', 'Copied update command!')">Copy: ${p.frost_ship_cmd}</button>`
+          : "";
+
         return `
-          <article class="card ${p.has_update ? "has-update" : ""}">
-            <div class="card-top">
-              <div class="pkg-name">${esc(p.name)}</div>
-              <div class="badges">
-                <span class="badge badge-ver">v${esc(p.version)}</span>
-                ${updBadge}
-              </div>
+          <article class="pkg-card ${p.has_update ? "has-update" : ""}">
+            <div class="pkg-head">
+              <h3 class="pkg-name">${p.name}</h3>
+              <span class="badge b-ver">v${p.version}</span>
             </div>
-            <p class="desc">${esc(p.description || "BlizzOS aarch64 package")}</p>
-            <div class="meta">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${statusBadge}
+              ${srcBadge}
+            </div>
+            <p class="pkg-desc">${p.description || "BlizzOS aarch64 package."}</p>
+            <div class="meta-row">
               <span>📦 ${fmtBytes(p.size)}</span>
-              <span>⬇ ${p.downloads || 0}</span>
-              <span>🕒 ${fmtDate(p.updated_at)}</span>
-              <span>${esc(depsText)}</span>
+              <span>⬇ ${p.downloads || 0} pulls</span>
+              <span>🏷 ${p.category || "apps"}</span>
             </div>
-            <div class="cmd-bar">
-              <code>${esc(installCmd)}</code>
-              <button class="btn" style="padding:3px 8px; font-size:12px;" onclick="copyText('${esc(installCmd)}', this)">Copy</button>
+            <div class="cmd-box">
+              <code>${installCmd}</code>
+              <button class="btn btn-sm btn-sky" onclick="copyText('${installCmd}', 'Copied install command!')">Copy</button>
             </div>
-            <div class="card-actions">
-              <a class="btn btn-primary" href="${esc(p.download_url)}">Download .zst</a>
-              ${p.sha256 ? `<button class="btn" onclick="copyText('${esc(p.sha256)}', this)">Copy SHA-256</button>` : ""}
-              ${p.upstream_url ? `<a class="btn" href="${esc(p.upstream_url)}" target="_blank" rel="noopener">Upstream ↗</a>` : ""}
+            <div class="pkg-actions">
+              <a class="btn btn-sm" href="${p.download_url}">Download .zst</a>
+              ${p.upstream_url ? `<a class="btn btn-sm" href="${p.upstream_url}" target="_blank">Upstream</a>` : ""}
+              ${updateBtn}
             </div>
           </article>
         `;
       }).join("");
     }
 
-    async function load() {
-      try {
-        const res = await fetch("./packages.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        allPackages = data.packages || [];
-        document.getElementById("statCount").textContent = data.total_packages ?? allPackages.length;
-        const updEl = document.getElementById("statUpdates");
-        updEl.textContent = data.updates_count ?? 0;
-        updEl.classList.add((data.updates_count || 0) > 0 ? "warn" : "ok");
-        document.getElementById("statSize").textContent = fmtBytes(data.total_bytes || 0);
-        document.getElementById("statUpdated").textContent = fmtDate(data.generated_at);
-        render();
-      } catch (e) {
-        document.getElementById("grid").innerHTML = `<div class="empty">Failed to load packages.json (${esc(e.message)}).</div>`;
+    async function checkLiveUpstream() {
+      const btn = document.getElementById("liveCheckBtn");
+      const status = document.getElementById("lastSync");
+      btn.disabled = true;
+      btn.textContent = "Checking AUR/Arch...";
+      let checked = 0;
+
+      // Batch AUR check in 1 fast request
+      const aurNames = allPackages
+        .filter(p => p.source_type === "aur" || p.category === "apps")
+        .map(p => p.name);
+
+      if (aurNames.length) {
+        try {
+          const qs = aurNames.map(n => "arg[]=" + encodeURIComponent(n)).join("&");
+          const res = await fetch(`https://aur.archlinux.org/rpc/v5/info?${qs}`);
+          const data = await res.json();
+          const byName = {};
+          (data.results || []).forEach(r => byName[r.Name] = r);
+          allPackages.forEach(p => {
+            if (byName[p.name]) {
+              const uv = normVer(byName[p.name].Version);
+              p.upstream_version = uv;
+              p.upstream_url = `https://aur.archlinux.org/packages/${p.name}`;
+              p.source_type = "aur";
+              p.frost_ship_cmd = `frost-ship --aur ${p.name}`;
+              p.has_update = cmpVer(uv, p.version) > 0;
+              checked++;
+            }
+          });
+        } catch (e) {
+          console.warn("Live AUR check failed:", e);
+        }
       }
+
+      allPackages.sort((a, b) => (b.has_update - a.has_update) || a.name.localeCompare(b.name));
+      updateStats();
+      render();
+      btn.disabled = false;
+      btn.textContent = "Check Upstream Live";
+      status.textContent = `Live checked ${checked} package(s) just now!`;
+      showToast(`Live check done (${checked} updated)!`);
     }
 
-    document.getElementById("search").addEventListener("input", render);
-    document.getElementById("sortSelect").addEventListener("change", render);
-    document.getElementById("filterPills").addEventListener("click", e => {
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("filterPills").addEventListener("click", (e) => {
       const btn = e.target.closest(".pill");
       if (!btn) return;
-      currentFilter = btn.dataset.filter;
-      document.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p === btn));
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active", "active-warn", "active-ok"));
+      activeFilter = btn.dataset.filter;
+      if (activeFilter === "updates") btn.classList.add("active-warn");
+      else if (activeFilter === "uptodate") btn.classList.add("active-ok");
+      else btn.classList.add("active");
       render();
     });
-    document.addEventListener("keydown", e => {
-      if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
-        e.preventDefault();
-        document.getElementById("search").focus();
-      }
-    });
 
-    load();
+    fetch("packages.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        allPackages = data.packages || [];
+        updateStats();
+        render();
+        const dt = data.generated_at ? new Date(data.generated_at).toLocaleString() : "unknown";
+        document.getElementById("lastSync").textContent = `Last auto-sync: ${dt}`;
+      })
+      .catch(() => {
+        document.getElementById("lastSync").textContent = "Failed to load packages.json";
+      });
   </script>
 </body>
 </html>

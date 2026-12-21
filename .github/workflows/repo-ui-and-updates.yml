@@ -2,7 +2,7 @@ name: Update Repo UI & Check Upstream Updates
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 * * * *"
   release:
     types: [published, edited]
   workflow_dispatch:
