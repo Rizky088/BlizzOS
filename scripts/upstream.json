@@ -1,0 +1,13 @@
+{
+  "antigravity-bin": { "type": "aur", "pkg": "antigravity" },
+  "zed-bin": { "type": "github_release", "repo": "zed-industries/zed" },
+  "rustudio-bin": { "type": "github_release", "repo": "rustudio-org/rustudio" },
+  "equibop-bin": { "type": "github_release", "repo": "Equicord/Equibop" },
+  "helium-bin": { "type": "github_release", "repo": "imputnet/helium-linux" },
+  "neovim-bin": { "type": "github_release", "repo": "neovim/neovim" },
+  "fastfetch": { "type": "github_release", "repo": "fastfetch-cli/fastfetch" },
+  "otpclient-bin": { "type": "github_release", "repo": "paolostivanin/OTPClient" },
+  "quickshell-bin": { "type": "aur", "pkg": "quickshell" },
+  "greetd": { "type": "aur", "pkg": "greetd" },
+  "gnome-keyring-bin": { "type": "aur", "pkg": "gnome-keyring" }
+}
