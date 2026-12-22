@@ -2,7 +2,7 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-22T07:28:51Z",
+  "generated_at": "2026-12-22T09:50:45Z",
   "total_packages": 84,
   "total_bytes": 2235456886,
   "updates_count": 0,
@@ -592,10 +592,10 @@
       "updated_at": "2026-12-22T04:19:32Z",
       "download_url": "https://repo.blizzos.me/aarch64/gnome-autoar-0.5.2-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship gnome-autoar",
-      "upstream_version": "0.5.2",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/gnome-autoar/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -656,10 +656,10 @@
       "updated_at": "2026-12-22T04:19:33Z",
       "download_url": "https://repo.blizzos.me/aarch64/gnome-desktop-4-51.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship gnome-desktop-4",
-      "upstream_version": "51.0",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/gnome-desktop-4/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -746,10 +746,10 @@
       "updated_at": "2026-12-22T04:19:33Z",
       "download_url": "https://repo.blizzos.me/aarch64/graphene-1.10.8-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship graphene",
+      "upstream_version": "1.10.8",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/graphene/",
       "has_update": false
     },
     {
