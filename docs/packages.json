@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-22T21:38:31Z",
-  "total_packages": 224,
-  "total_bytes": 2402913949,
+  "generated_at": "2026-12-22T21:56:33Z",
+  "total_packages": 225,
+  "total_bytes": 2437050612,
   "updates_count": 0,
   "packages": [
     {
@@ -279,10 +279,10 @@
       "updated_at": "2026-12-22T21:37:50Z",
       "download_url": "https://repo.blizzos.me/aarch64/cotp-1.11.1-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship cotp",
-      "upstream_version": "1.11.1",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cotp/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -297,10 +297,10 @@
       "updated_at": "2026-12-22T13:22:17Z",
       "download_url": "https://repo.blizzos.me/aarch64/dav1d-1.5.5-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship dav1d",
-      "upstream_version": "1.5.5",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/dav1d/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -444,10 +444,10 @@
       "updated_at": "2026-12-22T04:19:32Z",
       "download_url": "https://repo.blizzos.me/aarch64/exiv2-0.28.9-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship exiv2",
-      "upstream_version": "0.28.9",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/exiv2/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -606,10 +606,10 @@
       "updated_at": "2026-12-21T15:47:47Z",
       "download_url": "https://repo.blizzos.me/aarch64/fmt-12.2.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship fmt",
-      "upstream_version": "12.2.0",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/fmt/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -635,10 +635,10 @@
       "updated_at": "2026-12-22T10:34:43Z",
       "download_url": "https://repo.blizzos.me/aarch64/freeglut-3.8.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship freeglut",
-      "upstream_version": "3.8.0",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/freeglut/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -678,10 +678,10 @@
       "updated_at": "2026-12-22T20:42:16Z",
       "download_url": "https://repo.blizzos.me/aarch64/gdbm-1.26-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship gdbm",
-      "upstream_version": "1.26",
-      "upstream_url": "https://archlinux.org/packages/core/x86_64/gdbm/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -700,10 +700,10 @@
       "updated_at": "2026-12-22T04:19:30Z",
       "download_url": "https://repo.blizzos.me/aarch64/gexiv2-0.16.2-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship gexiv2",
-      "upstream_version": "0.16.2",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/gexiv2/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -756,10 +756,10 @@
       "updated_at": "2026-12-21T15:47:47Z",
       "download_url": "https://repo.blizzos.me/aarch64/glibmm-2.66.10-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship glibmm",
-      "upstream_version": "2.66.10",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/glibmm/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -790,10 +790,10 @@
       "updated_at": "2026-12-22T04:19:33Z",
       "download_url": "https://repo.blizzos.me/aarch64/glycin-2.2.6-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship glycin",
+      "upstream_version": "2.2.6",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/glycin/",
       "has_update": false
     },
     {
@@ -4341,6 +4341,24 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "otpclient",
+      "version": "5.2.0",
+      "description": "A simple GTK4 TOTP/HOTP client",
+      "file": "otpclient-5.2.0-aarch64.frost.tar.zst",
+      "sha256": "0123dfefc2fbd9720743460aae17b2cb8f0b14637595f8ab9b50fe625fff8b90",
+      "deps": [],
+      "size": 34136663,
+      "downloads": 0,
+      "updated_at": "2026-12-22T21:53:25Z",
+      "download_url": "https://repo.blizzos.me/aarch64/otpclient-5.2.0-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "aur",
+      "frost_ship_cmd": "frost-ship --aur otpclient",
+      "upstream_version": "5.2.0",
+      "upstream_url": "https://aur.archlinux.org/packages/otpclient",
       "has_update": false
     },
     {
