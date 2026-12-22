@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-22T21:10:39Z",
-  "total_packages": 223,
-  "total_bytes": 2401469614,
+  "generated_at": "2026-12-22T21:38:31Z",
+  "total_packages": 224,
+  "total_bytes": 2402913949,
   "updates_count": 0,
   "packages": [
     {
@@ -268,6 +268,24 @@
       "has_update": false
     },
     {
+      "name": "cotp",
+      "version": "1.11.1",
+      "description": "Trustworthy, encrypted, command-line TOTP/HOTP authenticator app with import functionality",
+      "file": "cotp-1.11.1-aarch64.frost.tar.zst",
+      "sha256": "37ec621e10a7bc48af10eebe7554531448acec768c88d82fdd33a419c02d6f23",
+      "deps": [],
+      "size": 1444335,
+      "downloads": 0,
+      "updated_at": "2026-12-22T21:37:50Z",
+      "download_url": "https://repo.blizzos.me/aarch64/cotp-1.11.1-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship cotp",
+      "upstream_version": "1.11.1",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cotp/",
+      "has_update": false
+    },
+    {
       "name": "dav1d",
       "version": "1.5.5",
       "description": "AV1 cross-platform decoder focused on speed and correctness",
@@ -426,10 +444,10 @@
       "updated_at": "2026-12-22T04:19:32Z",
       "download_url": "https://repo.blizzos.me/aarch64/exiv2-0.28.9-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship exiv2",
+      "upstream_version": "0.28.9",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/exiv2/",
       "has_update": false
     },
     {
@@ -588,10 +606,10 @@
       "updated_at": "2026-12-21T15:47:47Z",
       "download_url": "https://repo.blizzos.me/aarch64/fmt-12.2.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship fmt",
+      "upstream_version": "12.2.0",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/fmt/",
       "has_update": false
     },
     {
@@ -642,10 +660,10 @@
       "updated_at": "2026-12-22T17:44:44Z",
       "download_url": "https://repo.blizzos.me/aarch64/freetds-1.6.5-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship freetds",
+      "upstream_version": "1.6.5",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/freetds/",
       "has_update": false
     },
     {
@@ -660,10 +678,10 @@
       "updated_at": "2026-12-22T20:42:16Z",
       "download_url": "https://repo.blizzos.me/aarch64/gdbm-1.26-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship gdbm",
+      "upstream_version": "1.26",
+      "upstream_url": "https://archlinux.org/packages/core/x86_64/gdbm/",
       "has_update": false
     },
     {
@@ -738,10 +756,10 @@
       "updated_at": "2026-12-21T15:47:47Z",
       "download_url": "https://repo.blizzos.me/aarch64/glibmm-2.66.10-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship glibmm",
+      "upstream_version": "2.66.10",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/glibmm/",
       "has_update": false
     },
     {
