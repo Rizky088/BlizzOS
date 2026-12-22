@@ -357,7 +357,7 @@
             ? `<span class="badge b-ok">✓ UP TO DATE</span>`
             : `<span class="badge b-core">BlizzOS Core</span>`;
         const srcBadge = p.source_type && p.source_type !== "core"
-          ? `<span class="badge b-src">${p.source_type.toUpperCase()}</span>` : "";
+          ? `<span class="badge b-src">ARMv8.2-A</span>` : "";
         const installCmd = `sudo frost add ${p.name}`;
         return `
           <article class="pkg-card ${p.has_update ? "has-update" : ""}">
