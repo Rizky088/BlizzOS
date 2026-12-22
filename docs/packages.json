@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-22T23:08:45Z",
-  "total_packages": 236,
-  "total_bytes": 1960839883,
+  "generated_at": "2026-12-22T23:15:18Z",
+  "total_packages": 237,
+  "total_bytes": 2461858753,
   "updates_count": 0,
   "packages": [
     {
@@ -376,6 +376,26 @@
       "has_update": false
     },
     {
+      "name": "droidloom-gapps",
+      "version": "4.9.20260513",
+      "description": "Google Apps (Play Store / GMS) add-on for Droidloom (aarch64)",
+      "file": "droidloom-gapps-4.9.20260513-aarch64.frost.tar.zst",
+      "sha256": "9fa6cf8bdc2572d88b501b961846585b39890b9582394f5857b8df16a869e90c",
+      "deps": [
+        "droidloom"
+      ],
+      "size": 501018870,
+      "downloads": 0,
+      "updated_at": "2026-12-22T23:14:35Z",
+      "download_url": "https://repo.blizzos.me/aarch64/droidloom-gapps-4.9.20260513-aarch64.frost.tar.zst",
+      "category": "system",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
+      "has_update": false
+    },
+    {
       "name": "exiv2",
       "version": "0.28.9",
       "description": "Exif, Iptc and XMP metadata manipulation library and tools",
@@ -646,10 +666,10 @@
       "updated_at": "2026-12-22T04:19:30Z",
       "download_url": "https://repo.blizzos.me/aarch64/gexiv2-0.16.2-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship gexiv2",
+      "upstream_version": "0.16.2",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/gexiv2/",
       "has_update": false
     },
     {
