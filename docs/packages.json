@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-23T18:39:00Z",
-  "total_packages": 294,
-  "total_bytes": 2710096961,
+  "generated_at": "2026-12-23T19:15:54Z",
+  "total_packages": 295,
+  "total_bytes": 2710260767,
   "updates_count": 0,
   "packages": [
     {
@@ -1832,6 +1832,27 @@
       "downloads": 0,
       "updated_at": "2026-12-21T15:47:50Z",
       "download_url": "https://repo.blizzos.me/aarch64/icu-78.3-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "iputils",
+      "version": "20250605",
+      "description": "Network monitoring tools, including ping",
+      "file": "iputils-20250605-aarch64.frost.tar.zst",
+      "sha256": "a3d47259d3c36b7a387c2ca284a6514714a5d43fafa3faa0ce455cf2d5d68ed0",
+      "deps": [
+        "libidn2",
+        "libunistring"
+      ],
+      "size": 163806,
+      "downloads": 0,
+      "updated_at": "2026-12-23T19:15:12Z",
+      "download_url": "https://repo.blizzos.me/aarch64/iputils-20250605-aarch64.frost.tar.zst",
       "category": "apps",
       "source_type": "core",
       "frost_ship_cmd": "",
