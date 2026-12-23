@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-23T09:31:52Z",
-  "total_packages": 269,
-  "total_bytes": 2640638568,
+  "generated_at": "2026-12-23T09:51:37Z",
+  "total_packages": 271,
+  "total_bytes": 2644004482,
   "updates_count": 0,
   "packages": [
     {
@@ -602,6 +602,24 @@
       "has_update": false
     },
     {
+      "name": "fftw",
+      "version": "3.3.11",
+      "description": "A library for computing the discrete Fourier transform (DFT)",
+      "file": "fftw-3.3.11-aarch64.frost.tar.zst",
+      "sha256": "ccdc034bffb512e9e7304c9feaa319aba371353ac3171ddd5c07a6c7edd7c442",
+      "deps": [],
+      "size": 2219953,
+      "downloads": 0,
+      "updated_at": "2026-12-23T09:50:32Z",
+      "download_url": "https://repo.blizzos.me/aarch64/fftw-3.3.11-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship fftw",
+      "upstream_version": "3.3.11",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/fftw/",
+      "has_update": false
+    },
+    {
       "name": "flac",
       "version": "1.5.0",
       "description": "Free Lossless Audio Codec",
@@ -662,10 +680,10 @@
       "updated_at": "2026-12-22T10:34:43Z",
       "download_url": "https://repo.blizzos.me/aarch64/freeglut-3.8.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship freeglut",
-      "upstream_version": "3.8.0",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/freeglut/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -5831,6 +5849,28 @@
       "downloads": 0,
       "updated_at": "2026-12-23T09:31:15Z",
       "download_url": "https://repo.blizzos.me/aarch64/tk-9.0.1-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "tpm2-tss",
+      "version": "4.2.2s",
+      "description": "Implementation of the TCG Trusted Platform Module 2.0 Software Stack (TSS2)",
+      "file": "tpm2-tss-4.2.2s-aarch64.frost.tar.zst",
+      "sha256": "be51e4250921cceda39f5cf9aedbf3b537fed4dc4dbf3b38d837c39e5c4f6690",
+      "deps": [
+        "brotli",
+        "json-c",
+        "openssl"
+      ],
+      "size": 1145961,
+      "downloads": 0,
+      "updated_at": "2026-12-23T09:50:31Z",
+      "download_url": "https://repo.blizzos.me/aarch64/tpm2-tss-4.2.2s-aarch64.frost.tar.zst",
       "category": "apps",
       "source_type": "core",
       "frost_ship_cmd": "",
