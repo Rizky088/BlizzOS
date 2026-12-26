@@ -2,7 +2,7 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-25T23:17:37Z",
+  "generated_at": "2026-12-26T04:31:05Z",
   "total_packages": 319,
   "total_bytes": 3051724660,
   "updates_count": 0,
@@ -934,10 +934,10 @@
       "updated_at": "2026-12-25T09:26:33Z",
       "download_url": "https://repo.blizzos.me/aarch64/frost-0.2.1-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "aur",
+      "frost_ship_cmd": "frost-ship --aur frost",
+      "upstream_version": "0.1.0",
+      "upstream_url": "https://aur.archlinux.org/packages/frost",
       "has_update": false
     },
     {
