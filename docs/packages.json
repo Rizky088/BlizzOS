@@ -2,9 +2,9 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-27T12:03:48Z",
-  "total_packages": 324,
-  "total_bytes": 3135762340,
+  "generated_at": "2026-12-27T12:30:34Z",
+  "total_packages": 325,
+  "total_bytes": 3137214032,
   "updates_count": 0,
   "packages": [
     {
@@ -310,10 +310,10 @@
       "updated_at": "2026-12-21T15:47:46Z",
       "download_url": "https://repo.blizzos.me/aarch64/cairomm-1.14.6-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship cairomm",
-      "upstream_version": "1.14.6",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cairomm/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -328,10 +328,10 @@
       "updated_at": "2026-12-23T05:07:11Z",
       "download_url": "https://repo.blizzos.me/aarch64/capstone-5.0.9-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship capstone",
+      "upstream_version": "5.0.9",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/capstone/",
       "has_update": false
     },
     {
@@ -460,10 +460,10 @@
       "updated_at": "2026-12-22T21:37:50Z",
       "download_url": "https://repo.blizzos.me/aarch64/cotp-1.11.1-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship cotp",
+      "upstream_version": "1.11.1",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cotp/",
       "has_update": false
     },
     {
@@ -490,10 +490,10 @@
       "updated_at": "2026-12-23T15:36:06Z",
       "download_url": "https://repo.blizzos.me/aarch64/curl-8.24.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship curl",
+      "upstream_version": "8.24.0",
+      "upstream_url": "https://archlinux.org/packages/core/x86_64/curl/",
       "has_update": false
     },
     {
@@ -508,10 +508,10 @@
       "updated_at": "2026-12-22T13:22:17Z",
       "download_url": "https://repo.blizzos.me/aarch64/dav1d-1.5.5-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship dav1d",
+      "upstream_version": "1.5.5",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/dav1d/",
       "has_update": false
     },
     {
@@ -2242,6 +2242,27 @@
       "downloads": 1,
       "updated_at": "2026-12-22T10:34:45Z",
       "download_url": "https://repo.blizzos.me/aarch64/krb5-1.22.5-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
+      "has_update": false
+    },
+    {
+      "name": "kyro",
+      "version": "0.1.0",
+      "description": "BlizzOS reactive Wayland desktop shell (TOML + CSS + 120Hz spring animations)",
+      "file": "kyro-0.1.0-aarch64.frost.tar.zst",
+      "sha256": "24bafe0df8ee509cab0e5107528d69016dafc5216ba8618827bbeb000e7af37c",
+      "deps": [
+        "gtk4",
+        "gtk4-layer-shell"
+      ],
+      "size": 1451692,
+      "downloads": 0,
+      "updated_at": "2026-12-27T12:29:40Z",
+      "download_url": "https://repo.blizzos.me/aarch64/kyro-0.1.0-aarch64.frost.tar.zst",
       "category": "apps",
       "source_type": "core",
       "frost_ship_cmd": "",
