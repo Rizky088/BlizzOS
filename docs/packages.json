@@ -2,7 +2,7 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-27T12:30:34Z",
+  "generated_at": "2026-12-27T15:51:46Z",
   "total_packages": 325,
   "total_bytes": 3137214032,
   "updates_count": 0,
@@ -310,10 +310,10 @@
       "updated_at": "2026-12-21T15:47:46Z",
       "download_url": "https://repo.blizzos.me/aarch64/cairomm-1.14.6-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship cairomm",
+      "upstream_version": "1.14.6",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/cairomm/",
       "has_update": false
     },
     {
@@ -490,10 +490,10 @@
       "updated_at": "2026-12-23T15:36:06Z",
       "download_url": "https://repo.blizzos.me/aarch64/curl-8.24.0-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship curl",
-      "upstream_version": "8.24.0",
-      "upstream_url": "https://archlinux.org/packages/core/x86_64/curl/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -508,10 +508,10 @@
       "updated_at": "2026-12-22T13:22:17Z",
       "download_url": "https://repo.blizzos.me/aarch64/dav1d-1.5.5-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship dav1d",
-      "upstream_version": "1.5.5",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/dav1d/",
+      "source_type": "core",
+      "frost_ship_cmd": "",
+      "upstream_version": null,
+      "upstream_url": null,
       "has_update": false
     },
     {
@@ -526,10 +526,10 @@
       "updated_at": "2026-12-21T15:47:47Z",
       "download_url": "https://repo.blizzos.me/aarch64/db5.3-5.3.28-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship db5.3",
+      "upstream_version": "5.3.28",
+      "upstream_url": "https://archlinux.org/packages/core/x86_64/db5.3/",
       "has_update": false
     },
     {
@@ -625,10 +625,10 @@
       "updated_at": "2026-12-23T05:07:11Z",
       "download_url": "https://repo.blizzos.me/aarch64/enchant-2.8.22-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship enchant",
+      "upstream_version": "2.8.22",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/enchant/",
       "has_update": false
     },
     {
@@ -676,10 +676,10 @@
       "updated_at": "2026-12-22T04:19:32Z",
       "download_url": "https://repo.blizzos.me/aarch64/exiv2-0.28.9-aarch64.frost.tar.zst",
       "category": "apps",
-      "source_type": "core",
-      "frost_ship_cmd": "",
-      "upstream_version": null,
-      "upstream_url": null,
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship exiv2",
+      "upstream_version": "0.28.9",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/exiv2/",
       "has_update": false
     },
     {
@@ -1802,7 +1802,7 @@
         "wayland"
       ],
       "size": 40051,
-      "downloads": 0,
+      "downloads": 1,
       "updated_at": "2026-12-27T12:03:15Z",
       "download_url": "https://repo.blizzos.me/aarch64/gtk4-layer-shell-1.3.0-aarch64.frost.tar.zst",
       "category": "apps",
@@ -2260,7 +2260,7 @@
         "gtk4-layer-shell"
       ],
       "size": 1451692,
-      "downloads": 0,
+      "downloads": 1,
       "updated_at": "2026-12-27T12:29:40Z",
       "download_url": "https://repo.blizzos.me/aarch64/kyro-0.1.0-aarch64.frost.tar.zst",
       "category": "apps",
