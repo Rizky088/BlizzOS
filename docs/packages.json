@@ -2,10 +2,10 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-29T10:25:01Z",
+  "generated_at": "2026-12-29T18:30:18Z",
   "total_packages": 325,
   "total_bytes": 3137214032,
-  "updates_count": 1,
+  "updates_count": 3,
   "packages": [
     {
       "name": "antigravity",
@@ -23,6 +23,49 @@
       "frost_ship_cmd": "frost-ship --aur antigravity",
       "upstream_version": "2.43.1",
       "upstream_url": "https://aur.archlinux.org/packages/antigravity",
+      "has_update": true
+    },
+    {
+      "name": "dav1d",
+      "version": "1.5.5",
+      "description": "AV1 cross-platform decoder focused on speed and correctness",
+      "file": "dav1d-1.5.5-aarch64.frost.tar.zst",
+      "sha256": "8ccc8a5a909fe29204acbfce820a3118fff0ba903186bb6f22bfc60d8fbce661",
+      "deps": [],
+      "size": 478583,
+      "downloads": 1,
+      "updated_at": "2026-12-22T13:22:17Z",
+      "download_url": "https://repo.blizzos.me/aarch64/dav1d-1.5.5-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship dav1d",
+      "upstream_version": "1.6.0",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/dav1d/",
+      "has_update": true
+    },
+    {
+      "name": "enchant",
+      "version": "2.8.22",
+      "description": "A wrapper library for generic spell checking",
+      "file": "enchant-2.8.22-aarch64.frost.tar.zst",
+      "sha256": "525956ddbd9ff6de3bbb6c8f6c096ccc5a20804198215287a3f59ef0bef614fb",
+      "deps": [
+        "aspell",
+        "hspell",
+        "hunspell",
+        "icu",
+        "libvoikko",
+        "nuspell"
+      ],
+      "size": 87744,
+      "downloads": 0,
+      "updated_at": "2026-12-23T05:07:11Z",
+      "download_url": "https://repo.blizzos.me/aarch64/enchant-2.8.22-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "arch",
+      "frost_ship_cmd": "frost-ship enchant",
+      "upstream_version": "2.8.23",
+      "upstream_url": "https://archlinux.org/packages/extra/x86_64/enchant/",
       "has_update": true
     },
     {
@@ -497,24 +540,6 @@
       "has_update": false
     },
     {
-      "name": "dav1d",
-      "version": "1.5.5",
-      "description": "AV1 cross-platform decoder focused on speed and correctness",
-      "file": "dav1d-1.5.5-aarch64.frost.tar.zst",
-      "sha256": "8ccc8a5a909fe29204acbfce820a3118fff0ba903186bb6f22bfc60d8fbce661",
-      "deps": [],
-      "size": 478583,
-      "downloads": 1,
-      "updated_at": "2026-12-22T13:22:17Z",
-      "download_url": "https://repo.blizzos.me/aarch64/dav1d-1.5.5-aarch64.frost.tar.zst",
-      "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship dav1d",
-      "upstream_version": "1.5.5",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/dav1d/",
-      "has_update": false
-    },
-    {
       "name": "db5.3",
       "version": "5.3.28",
       "description": "The Berkeley DB embedded database system v5.3",
@@ -604,31 +629,6 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
-      "has_update": false
-    },
-    {
-      "name": "enchant",
-      "version": "2.8.22",
-      "description": "A wrapper library for generic spell checking",
-      "file": "enchant-2.8.22-aarch64.frost.tar.zst",
-      "sha256": "525956ddbd9ff6de3bbb6c8f6c096ccc5a20804198215287a3f59ef0bef614fb",
-      "deps": [
-        "aspell",
-        "hspell",
-        "hunspell",
-        "icu",
-        "libvoikko",
-        "nuspell"
-      ],
-      "size": 87744,
-      "downloads": 0,
-      "updated_at": "2026-12-23T05:07:11Z",
-      "download_url": "https://repo.blizzos.me/aarch64/enchant-2.8.22-aarch64.frost.tar.zst",
-      "category": "apps",
-      "source_type": "arch",
-      "frost_ship_cmd": "frost-ship enchant",
-      "upstream_version": "2.8.22",
-      "upstream_url": "https://archlinux.org/packages/extra/x86_64/enchant/",
       "has_update": false
     },
     {
