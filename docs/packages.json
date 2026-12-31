@@ -2,10 +2,10 @@
   "repo": "Rizky088/BlizzOS",
   "arch": "aarch64",
   "repo_url": "https://repo.blizzos.me/aarch64",
-  "generated_at": "2026-12-30T21:47:50Z",
+  "generated_at": "2026-12-31T02:08:49Z",
   "total_packages": 325,
   "total_bytes": 3137214032,
-  "updates_count": 3,
+  "updates_count": 4,
   "packages": [
     {
       "name": "antigravity",
@@ -66,6 +66,36 @@
       "frost_ship_cmd": "frost-ship enchant",
       "upstream_version": "2.8.23",
       "upstream_url": "https://archlinux.org/packages/extra/x86_64/enchant/",
+      "has_update": true
+    },
+    {
+      "name": "equibop-bin",
+      "version": "3.3.8",
+      "description": "A custom Discord desktop app with Equicord pre-installed (binary release)",
+      "file": "equibop-bin-3.3.8-aarch64.frost.tar.zst",
+      "sha256": "46537ed4418b44ea1846dca24f2355e320bc83c2952eed1fdc5c3150ae6e9d3f",
+      "deps": [
+        "gtk3",
+        "libx11",
+        "libxcomposite",
+        "libxdamage",
+        "libxext",
+        "libxfixes",
+        "libxrandr",
+        "libxcb",
+        "libxkbcommon",
+        "pango",
+        "cairo"
+      ],
+      "size": 123945984,
+      "downloads": 1,
+      "updated_at": "2026-12-26T11:59:46Z",
+      "download_url": "https://repo.blizzos.me/aarch64/equibop-bin-3.3.8-aarch64.frost.tar.zst",
+      "category": "apps",
+      "source_type": "github",
+      "frost_ship_cmd": "",
+      "upstream_version": "3.3.9",
+      "upstream_url": "https://github.com/Equicord/Equibop/releases/tag/v3.3.9",
       "has_update": true
     },
     {
@@ -629,36 +659,6 @@
       "frost_ship_cmd": "",
       "upstream_version": null,
       "upstream_url": null,
-      "has_update": false
-    },
-    {
-      "name": "equibop-bin",
-      "version": "3.3.8",
-      "description": "A custom Discord desktop app with Equicord pre-installed (binary release)",
-      "file": "equibop-bin-3.3.8-aarch64.frost.tar.zst",
-      "sha256": "46537ed4418b44ea1846dca24f2355e320bc83c2952eed1fdc5c3150ae6e9d3f",
-      "deps": [
-        "gtk3",
-        "libx11",
-        "libxcomposite",
-        "libxdamage",
-        "libxext",
-        "libxfixes",
-        "libxrandr",
-        "libxcb",
-        "libxkbcommon",
-        "pango",
-        "cairo"
-      ],
-      "size": 123945984,
-      "downloads": 1,
-      "updated_at": "2026-12-26T11:59:46Z",
-      "download_url": "https://repo.blizzos.me/aarch64/equibop-bin-3.3.8-aarch64.frost.tar.zst",
-      "category": "apps",
-      "source_type": "github",
-      "frost_ship_cmd": "",
-      "upstream_version": "3.3.8",
-      "upstream_url": "https://github.com/Equicord/Equibop/releases/tag/v3.3.8",
       "has_update": false
     },
     {
